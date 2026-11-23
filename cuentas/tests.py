@@ -32,6 +32,12 @@ class UsuarioTests(TestCase):
         )
         self.assertTrue(usuario.is_active)
 
+    def test_la_contrasena_no_es_temporal_por_defecto(self):
+        usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123"
+        )
+        self.assertFalse(usuario.contrasena_temporal)
+
 class AutenticacionTests(TestCase):
     def setUp(self):
         self.usuario = Usuario.objects.create_user(
