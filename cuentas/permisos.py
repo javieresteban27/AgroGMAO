@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied
 OPERARIO = "Operario"
 MECANICO = "Mecánico"
 GERENTE = "Gerente"
+PERFILES = (OPERARIO, MECANICO, GERENTE)
 
 def tiene_perfil(usuario, *perfiles):
     """

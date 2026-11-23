@@ -11,6 +11,8 @@ from django.views import View
 from django.http import HttpResponse
 from django.contrib.auth.models import AnonymousUser
 
+from .forms import UsuarioAltaForm, UsuarioEdicionForm
+
 from .permisos import (
     GERENTE,
     MECANICO,
@@ -60,7 +62,7 @@ class AutenticacionTests(TestCase):
             reverse("login"), {"username": "luis", "password": "otra-clave"}
         )
         self.assertEqual(respuesta.status_code, 200)
-        self.assertNotIn("auth_user_id", self.client.session)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_salir_cierra_la_sesion(self):
         self.client.force_login(self.usuario)
@@ -264,3 +266,113 @@ class AccesoDenegadoTests(TestCase):
         self.assertRedirects(
             respuesta, f"{reverse('login')}?next=/costes/"
         )
+
+class FormularioDeUsuarioTests(TestCase):
+    def pk(self, perfil):
+        return Group.objects.get(name=perfil).pk
+
+    def crear(self, nombre, *perfiles, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre,
+            **extra,
+        )
+        for perfil in perfiles:
+            usuario.groups.add(Group.objects.get(name=perfil))
+        return usuario
+
+    def datos_alta(self, **cambios):
+        datos = {
+            "username": "luis",
+            "first_name": "Luis",
+            "last_name": "González",
+            "password": "clave-123",
+            "perfiles": [self.pk(OPERARIO)]
+        }
+        datos.update(cambios)
+        return datos
+
+    def datos_edicion(self, usuario, perfiles, activo=True):
+        datos = {
+            "username": usuario.username,
+            "first_name": usuario.first_name,
+            "last_name": "",
+            "perfiles": [self.pk(perfil) for perfil in perfiles],
+        }
+        if activo:
+            datos["is_active"] = "on"
+        return datos
+
+    def nombres_de_grupos(self, usuario):
+        return {grupo.name for grupo in usuario.groups.all()}
+
+    def test_el_alta_crea_el_usuario_con_contrasena_temporal(self):
+        formulario = UsuarioAltaForm(self.datos_alta())
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        usuario = formulario.save()
+        self.assertTrue(usuario.check_password("clave-123"))
+        self.assertTrue(usuario.contrasena_temporal)
+        self.assertTrue(usuario.is_active)
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO})
+
+    def test_el_alta_admite_varios_perfiles(self):
+        datos = self.datos_alta(perfiles=[self.pk(OPERARIO), self.pk(MECANICO)])
+        formulario = UsuarioAltaForm(datos)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        usuario = formulario.save()
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO, MECANICO})
+
+    def test_el_alta_exige_un_perfil(self):
+        formulario = UsuarioAltaForm(self.datos_alta(perfiles=[]))
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("perfiles", formulario.errors)
+
+    def test_el_alta_rechaza_una_contrasena_debil(self):
+        formulario = UsuarioAltaForm(self.datos_alta(password="1234"))
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("password", formulario.errors)
+
+    def test_el_alta_rechaza_un_usuario_repetido(self):
+        self.crear("luis", OPERARIO)
+        formulario = UsuarioAltaForm(self.datos_alta())
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("username", formulario.errors)
+
+    def test_la_edicion_cambia_los_perfiles(self):
+        usuario = self.crear("luis", OPERARIO)
+        datos = self.datos_edicion(usuario, [OPERARIO, MECANICO])
+        formulario = UsuarioEdicionForm(datos, instance=usuario)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        formulario.save()
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO, MECANICO})
+
+    def test_no_se_puede_desactivar_al_ultimo_gerente(self):
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("al menos un gerente", str(formulario.non_field_errors()))
+
+    def test_no_se_puede_quitar_el_perfil_al_ultimo_gerente(self):
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [OPERARIO])
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
+
+    def test_se_puede_desactivar_un_gerente_si_queda_otro(self):
+        self.crear("otro", GERENTE)
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        formulario.save()
+        gerente.refresh_from_db()
+        self.assertFalse(gerente.is_active)
+
+    def test_un_gerente_desactivado_no_cuenta_como_gerente(self):
+        self.crear("inactivo", GERENTE, is_active=False)
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
