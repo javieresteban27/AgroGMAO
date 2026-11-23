@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% translate "Usuarios" %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <h1 class="h3 mb-3">{% translate "Usuarios" %}</h1>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>{% translate "Nombre" %}</th>
+                    <th>{% translate "Usuario" %}</th>
+                    <th>{% translate "Perfiles" %}</th>
+                    <th>{% translate "Estado" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario in usuarios %}
+                    <tr>
+                        <td>{{ usuario.get_full_name|default:usuario.username }}</td>
+                        <td>{{ usuario.username }}</td>
+                        <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                        <td>
+                            {% if usuario.is_active %}
+                                <span class="badge text-bg-success">{% translate "Activo" %}</span>
+                            {% else % }
+                                <span class="badge text-bg-secondary">{% translate "Desactivado" %}</span>
+                            {% endif %}
+                            {% if usuario.contrasena_temporal %}
+                                <span class="badge text-bg-warning">{% translate "Contraseña temporal" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

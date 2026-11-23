@@ -376,3 +376,55 @@ class FormularioDeUsuarioTests(TestCase):
         datos = self.datos_edicion(gerente, [GERENTE], activo=False)
         formulario = UsuarioEdicionForm(datos, instance=gerente)
         self.assertFalse(formulario.is_valid())
+
+class ListaDeUsuariosTests(TestCase):
+    def entrar_como(self, nombre, *grupos, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre.capitalize(),
+            **extra,
+        )
+        for grupo in grupos:
+            usuario.groups.add(Group.objects.get(name=grupo))
+        self.client.force_login(usuario)
+        return usuario
+
+    def test_un_operario_no_accede(self):
+        self.entrar_como("operario", OPERARIO)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, "No tienes permiso para ver esto", status_code=403
+        )
+
+    def test_un_mecanico_no_accede(self):
+        self.entrar_como("mecanico", MECANICO)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, "No tienes permiso para ver esto", status_code=403
+        )
+
+    def test_sin_sesion_va_al_inicio_de_sesion(self):
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('usuarios')}"
+        )
+
+    def test_el_gerente_ve_los_usuarios_y_su_estado(self):
+        self.entrar_como("jefe", GERENTE)
+        Usuario.objects.create_user(
+            username="baja", password="clave-123", is_active=False
+        )
+        respuesta = self.client.get(reverse('usuarios'))
+        self.assertContains(respuesta, "jefe")
+        self.assertContains(respuesta, "Gerente")
+        self.assertContains(respuesta, "Desactivado")
+
+    def test_el_menu_muestra_usuarios_solo_al_gerente(self):
+        self.entrar_como("operario", OPERARIO)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertNotContains(respuesta, reverse("usuarios"))
+        self.client.logout()
+        self.entrar_como("jefe", GERENTE)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, reverse("usuarios"))

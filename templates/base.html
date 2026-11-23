@@ -1,4 +1,4 @@
-{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load i18n static perfiles %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
@@ -21,6 +21,11 @@
           <li class="nav-item">
             <a class="nav-link" href="{% url 'inicio' %}">{% translate "Inicio" %}</a>
           </li>
+          {% if user|con_perfil:"Gerente" %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'usuarios' %}">{% translate "Usuarios" %}</a>
+            </li>
+          {% endif %}
         </ul>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}" class="d-flex">
