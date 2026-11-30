@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% translate "Usuarios" %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">{% translate "Usuarios" %}</h1>
+        <a href="{% url 'usuario_alta' %}" class="btn btn-primary btn-lg">{% translate "Nuevo usuario" %}</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>{% translate "Nombre" %}</th>
+                    <th>{% translate "Usuario" %}</th>
+                    <th>{% translate "Perfiles" %}</th>
+                    <th>{% translate "Estado" %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario in usuarios %}
+                    <tr>
+                        <td>{{ usuario.get_full_name|default:usuario.username }}</td>
+                        <td>{{ usuario.username }}</td>
+                        <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                        <td>
+                            {% if usuario.is_active %}
+                                <span class="badge text-bg-success">{% translate "Activo" %}</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">{% translate "Desactivado" %}</span>
+                            {% endif %}
+                            {% if usuario.contrasena_temporal %}
+                                <span class="badge text-bg-warning">{% translate "Contraseña temporal" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'usuario_edicion' usuario.pk %}" class="btn btn-outline-primary">{% translate "Editar" %}</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

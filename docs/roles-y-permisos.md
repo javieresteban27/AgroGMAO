@@ -12,7 +12,7 @@ Se crean con una migración de datos (`cuentas/migrations/0002_grupos_de_perfil.
 
 Una misma persona puede tener varios perfiles, porque a menudo es operario, mecánico y gerente a la vez. Sus permisos **se suman**: basta con que uno de sus grupos esté permitido. Los superusuarios pasan siempre.
 
-Mientras no exista la gestión de usuarios (US-03), los grupos se asignan desde el administrador de Django (`/admin/`).
+Los grupos se asignan desde la pantalla de gestión de usuarios (ver `docs/gestion-de-usuarios.md`).
 
 ## Cómo proteger una vista
 

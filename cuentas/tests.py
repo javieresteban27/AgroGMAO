@@ -11,6 +11,8 @@ from django.views import View
 from django.http import HttpResponse
 from django.contrib.auth.models import AnonymousUser
 
+from .forms import UsuarioAltaForm, UsuarioEdicionForm
+
 from .permisos import (
     GERENTE,
     MECANICO,
@@ -31,6 +33,12 @@ class UsuarioTests(TestCase):
             username="luis", password="clave-123"
         )
         self.assertTrue(usuario.is_active)
+
+    def test_la_contrasena_no_es_temporal_por_defecto(self):
+        usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123"
+        )
+        self.assertFalse(usuario.contrasena_temporal)
 
 class AutenticacionTests(TestCase):
     def setUp(self):
@@ -54,7 +62,7 @@ class AutenticacionTests(TestCase):
             reverse("login"), {"username": "luis", "password": "otra-clave"}
         )
         self.assertEqual(respuesta.status_code, 200)
-        self.assertNotIn("auth_user_id", self.client.session)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_salir_cierra_la_sesion(self):
         self.client.force_login(self.usuario)
@@ -258,3 +266,346 @@ class AccesoDenegadoTests(TestCase):
         self.assertRedirects(
             respuesta, f"{reverse('login')}?next=/costes/"
         )
+
+class FormularioDeUsuarioTests(TestCase):
+    def pk(self, perfil):
+        return Group.objects.get(name=perfil).pk
+
+    def crear(self, nombre, *perfiles, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre,
+            **extra,
+        )
+        for perfil in perfiles:
+            usuario.groups.add(Group.objects.get(name=perfil))
+        return usuario
+
+    def datos_alta(self, **cambios):
+        datos = {
+            "username": "luis",
+            "first_name": "Luis",
+            "last_name": "González",
+            "password": "clave-123",
+            "perfiles": [self.pk(OPERARIO)]
+        }
+        datos.update(cambios)
+        return datos
+
+    def datos_edicion(self, usuario, perfiles, activo=True):
+        datos = {
+            "username": usuario.username,
+            "first_name": usuario.first_name,
+            "last_name": "",
+            "perfiles": [self.pk(perfil) for perfil in perfiles],
+        }
+        if activo:
+            datos["is_active"] = "on"
+        return datos
+
+    def nombres_de_grupos(self, usuario):
+        return {grupo.name for grupo in usuario.groups.all()}
+
+    def test_el_alta_crea_el_usuario_con_contrasena_temporal(self):
+        formulario = UsuarioAltaForm(self.datos_alta())
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        usuario = formulario.save()
+        self.assertTrue(usuario.check_password("clave-123"))
+        self.assertTrue(usuario.contrasena_temporal)
+        self.assertTrue(usuario.is_active)
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO})
+
+    def test_el_alta_admite_varios_perfiles(self):
+        datos = self.datos_alta(perfiles=[self.pk(OPERARIO), self.pk(MECANICO)])
+        formulario = UsuarioAltaForm(datos)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        usuario = formulario.save()
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO, MECANICO})
+
+    def test_el_alta_exige_un_perfil(self):
+        formulario = UsuarioAltaForm(self.datos_alta(perfiles=[]))
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("perfiles", formulario.errors)
+
+    def test_el_alta_rechaza_una_contrasena_debil(self):
+        formulario = UsuarioAltaForm(self.datos_alta(password="1234"))
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("password", formulario.errors)
+
+    def test_el_alta_rechaza_un_usuario_repetido(self):
+        self.crear("luis", OPERARIO)
+        formulario = UsuarioAltaForm(self.datos_alta())
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("username", formulario.errors)
+
+    def test_la_edicion_cambia_los_perfiles(self):
+        usuario = self.crear("luis", OPERARIO)
+        datos = self.datos_edicion(usuario, [OPERARIO, MECANICO])
+        formulario = UsuarioEdicionForm(datos, instance=usuario)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        formulario.save()
+        self.assertEqual(self.nombres_de_grupos(usuario), {OPERARIO, MECANICO})
+
+    def test_no_se_puede_desactivar_al_ultimo_gerente(self):
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("al menos un gerente", str(formulario.non_field_errors()))
+
+    def test_no_se_puede_quitar_el_perfil_al_ultimo_gerente(self):
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [OPERARIO])
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
+
+    def test_se_puede_desactivar_un_gerente_si_queda_otro(self):
+        self.crear("otro", GERENTE)
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        formulario.save()
+        gerente.refresh_from_db()
+        self.assertFalse(gerente.is_active)
+
+    def test_un_gerente_desactivado_no_cuenta_como_gerente(self):
+        self.crear("inactivo", GERENTE, is_active=False)
+        gerente = self.crear("jefe", GERENTE)
+        datos = self.datos_edicion(gerente, [GERENTE], activo=False)
+        formulario = UsuarioEdicionForm(datos, instance=gerente)
+        self.assertFalse(formulario.is_valid())
+
+class ListaDeUsuariosTests(TestCase):
+    def entrar_como(self, nombre, *grupos, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre.capitalize(),
+            **extra,
+        )
+        for grupo in grupos:
+            usuario.groups.add(Group.objects.get(name=grupo))
+        self.client.force_login(usuario)
+        return usuario
+
+    def test_un_operario_no_accede(self):
+        self.entrar_como("operario", OPERARIO)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, "No tienes permiso para ver esto", status_code=403
+        )
+
+    def test_un_mecanico_no_accede(self):
+        self.entrar_como("mecanico", MECANICO)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, "No tienes permiso para ver esto", status_code=403
+        )
+
+    def test_sin_sesion_va_al_inicio_de_sesion(self):
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('usuarios')}"
+        )
+
+    def test_el_gerente_ve_los_usuarios_y_su_estado(self):
+        self.entrar_como("jefe", GERENTE)
+        Usuario.objects.create_user(
+            username="baja", password="clave-123", is_active=False
+        )
+        respuesta = self.client.get(reverse('usuarios'))
+        self.assertContains(respuesta, "jefe")
+        self.assertContains(respuesta, "Gerente")
+        self.assertContains(respuesta, "Desactivado")
+
+    def test_el_menu_muestra_usuarios_solo_al_gerente(self):
+        self.entrar_como("operario", OPERARIO)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertNotContains(respuesta, reverse("usuarios"))
+        self.client.logout()
+        self.entrar_como("jefe", GERENTE)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, reverse("usuarios"))
+
+    def test_un_usuario_activo_no_aparece_como_desactivado(self):
+        self.entrar_como("jefe", GERENTE)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(respuesta, "Activo")
+        self.assertNotContains(respuesta, "Desactivado")
+
+class AltaDeUsuariosTests(TestCase):
+    def setUp(self):
+        gerente = Usuario.objects.create_user(
+            username="jefe", password="clave-123", first_name="Jefe"
+        )
+        gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(gerente)
+
+    def datos(self, **cambios):
+        datos = {
+            "username": "luis",
+            "first_name": "Luis",
+            "last_name": "González",
+            "password": "clave-123",
+            "perfiles": [Group.objects.get(name=OPERARIO).pk],
+        }
+        datos.update(cambios)
+        return datos
+
+    def test_el_formulario_se_muestra(self):
+        respuesta = self.client.get(reverse("usuario_alta"))
+        self.assertContains(respuesta, "Contraseña inicial")
+        self.assertContains(respuesta, "Operario")
+        self.assertContains(respuesta, "form-control")
+
+    def test_el_alta_crea_el_usuario_y_vuelve_a_la_lista(self):
+        respuesta = self.client.post(
+            reverse("usuario_alta"), self.datos(), follow=True
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Usuario creado")
+        usuario = Usuario.objects.get(username="luis")
+        self.assertTrue(usuario.contrasena_temporal)
+
+    def test_el_alta_con_errores_no_crea_nada(self):
+        respuesta = self.client.post(
+            reverse("usuario_alta"), self.datos(perfiles=[])
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Elige al menos un perfil.")
+        self.assertFalse(Usuario.objects.filter(username="luis").exists())
+
+    def test_un_operario_no_puede_dar_de_alta(self):
+        self.client.logout()
+        operario = Usuario.objects.create_user(username="juan", password="clave-123")
+        operario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(operario)
+        respuesta = self.client.post(reverse("usuario_alta"), self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Usuario.objects.filter(username="luis").exists())
+
+class EdicionDeUsuariosTests(TestCase):
+    def crear(self, nombre, *grupos, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre.capitalize(),
+            **extra,
+        )
+        for grupo in grupos:
+            usuario.groups.add(Group.objects.get(name=grupo))
+        return usuario
+
+    def setUp(self):
+        self.gerente = self.crear("jefe", GERENTE)
+        self.client.force_login(self.gerente)
+
+    def url(self, usuario):
+        return reverse("usuario_edicion", args=[usuario.pk])
+
+    def datos(self, usuario, perfiles, activo=True):
+        datos = {
+            "username": usuario.username,
+            "first_name": usuario.first_name,
+            "last_name": "",
+            "perfiles": [Group.objects.get(name=p).pk for p in perfiles],
+        }
+        if activo:
+            datos["is_active"] = "on"
+        return datos
+
+    def test_el_formulario_muestra_los_perfiles_actuales(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario),
+            self.datos(operario, [OPERARIO, MECANICO]),
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Cambios guardados")
+        nombres = {grupo.name for grupo in operario.groups.all()}
+        self.assertEqual(nombres, {OPERARIO, MECANICO})
+
+    def test_se_cambian_los_perfiles(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario),
+            self.datos(operario, [OPERARIO, MECANICO]),
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Cambios guardados")
+        nombres = {grupo.name for grupo in operario.groups.all()}
+        self.assertEqual(nombres, {OPERARIO, MECANICO})
+
+    def test_se_desactiva_un_usuario_sin_borrarlo(self):
+        operario = self.crear("juan", OPERARIO)
+        self.client.post(
+            self.url(operario), self.datos(operario, [OPERARIO], activo=False)
+        )
+        operario.refresh_from_db()
+        self.assertFalse(operario.is_active)
+        self.assertTrue(Usuario.objects.filter(pk=operario.pk).exists())
+
+    def test_no_deja_desactivar_al_unico_gerente(self):
+        respuesta = self.client.post(
+            self.url(self.gerente),
+            self.datos(self.gerente, [GERENTE], activo=False),
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(
+            respuesta, "Tiene que quedar al menos un gerente activo."
+        )
+        self.gerente.refresh_from_db()
+        self.assertTrue(self.gerente.is_active)
+
+    def test_la_edicion_exige_un_perfil(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario), self.datos(operario, [])
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Elige al menos un perfil.")
+
+    def test_un_operario_no_puede_editar(self):
+        operario = self.crear("juan", OPERARIO)
+        self.client.force_login(operario)
+        respuesta = self.client.post(
+            self.url(self.gerente), self.datos(self.gerente, [OPERARIO])
+        )
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(
+            {grupo.name for grupo in self.gerente.groups.all()}, {GERENTE}
+        )
+
+class DesactivacionTests(TestCase):
+    def test_un_usuario_desactivado_no_puede_entrar(self):
+        Usuario.objects.create_user(
+            username="baja", password="clave-123", is_active=False
+        )
+        respuesta = self.client.post(
+            reverse("login"), {"username": "baja", "password": "clave-123"}
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_al_desactivarlo_pierde_la_sesion_que_tuviera_abierta(self):
+        usuario = Usuario.objects.create_user(username="juan", password="clave-123")
+        self.client.force_login(usuario)
+        usuario.is_active = False
+        usuario.save()
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
+        )
+
+    def test_no_hay_forma_de_borrar_un_usuario_desde_la_aplicacion(self):
+        gerente = Usuario.objects.create_user(username="jefe", password="clave-123")
+        gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(gerente)
+        otro = Usuario.objects.create_user(username="juan", password="clave-123")
+        respuesta = self.client.delete(reverse("usuario_edicion", args=[otro.pk]))
+        self.assertEqual(respuesta.status_code, 405)
+        self.assertTrue(Usuario.objects.filter(pk=otro.pk).exists())
