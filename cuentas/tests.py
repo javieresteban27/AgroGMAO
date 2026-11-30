@@ -428,3 +428,60 @@ class ListaDeUsuariosTests(TestCase):
         self.entrar_como("jefe", GERENTE)
         respuesta = self.client.get(reverse("inicio"))
         self.assertContains(respuesta, reverse("usuarios"))
+
+    def test_un_usuario_activo_no_aparece_como_desactivado(self):
+        self.entrar_como("jefe", GERENTE)
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(respuesta, "Activo")
+        self.assertNotContains(respuesta, "Desactivado")
+
+class AltaDeUsuariosTests(TestCase):
+    def setUp(self):
+        gerente = Usuario.objects.create_user(
+            username="jefe", password="clave-123", first_name="Jefe"
+        )
+        gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(gerente)
+
+    def datos(self, **cambios):
+        datos = {
+            "username": "luis",
+            "first_name": "Luis",
+            "last_name": "González",
+            "password": "clave-123",
+            "perfiles": [Group.objects.get(name=OPERARIO).pk],
+        }
+        datos.update(cambios)
+        return datos
+
+    def test_el_formulario_se_muestra(self):
+        respuesta = self.client.get(reverse("usuario_alta"))
+        self.assertContains(respuesta, "Contraseña inicial")
+        self.assertContains(respuesta, "Operario")
+        self.assertContains(respuesta, "form-control")
+
+    def test_el_alta_crea_el_usuario_y_vuelve_a_la_lista(self):
+        respuesta = self.client.post(
+            reverse("usuario_alta"), self.datos(), follow=True
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Usuario creado")
+        usuario = Usuario.objects.get(username="luis")
+        self.assertTrue(usuario.contrasena_temporal)
+
+    def test_el_alta_con_errores_no_crea_nada(self):
+        respuesta = self.client.post(
+            reverse("usuario_alta"), self.datos(perfiles=[])
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Elige al menos un perfil.")
+        self.assertFalse(Usuario.objects.filter(username="luis").exists())
+
+    def test_un_operario_no_puede_dar_de_alta(self):
+        self.client.logout()
+        operario = Usuario.objects.create_user(username="juan", password="clave-123")
+        operario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(operario)
+        respuesta = self.client.post(reverse("usuario_alta"), self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Usuario.objects.filter(username="luis").exists())

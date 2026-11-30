@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% if object %}{% translate "Editar usuario" %}{% else %}{% translate "Nuevo usuario" %}{% endif %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="h3 mb-3">{% if object %}{% translate "Editar usuario" %}{% else %}{% translate "Nuevo usuario" %}{% endif %}</h1>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+                {% for campo in form %}
+                    <div class="mb-3">
+                        {% if campo.name == "perfiles" %}
+                            <div class="form-label">{{ campo.label }}</div>
+                            {% for opcion in campo %}
+                                <div class="form-check">
+                                    {{ opcion.tag }}
+                                    <label class="form-check-label" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label>
+                                </div>
+                            {% endfor %}
+                        {% elif campo.name == "is_active" %}
+                            <div class="form-check">
+                                {{ campo }}
+                                <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                            </div>
+                        {% else %}
+                            <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                            {{ campo }}
+                        {% endif %}
+                        {% if campo.help_text %}
+                            <div class="form-text">{{ campo.help_text }}</div>
+                        {% endif %}
+                        {% for error in campo.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <div class="d-grip gap-2 d-sm-flex">
+                    <button type="submit" class="btn btn-primary btn-lg">{% translate "Guardar" %}</button>
+                    <a href="{% url 'usuarios' %}" class="btn btn-outline-secondary btn-lg">{% translate "Cancelar" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

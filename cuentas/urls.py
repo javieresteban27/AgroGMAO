@@ -13,4 +13,5 @@ urlpatterns = [
     ),
     path("salir/", vistas_auth.LogoutView.as_view(), name="logout"),
     path("usuarios/", views.UsuarioLista.as_view(), name="usuarios"),
+    path("usuarios/nuevo/", views.UsuarioAlta.as_view(), name="usuario_alta"),
 ]

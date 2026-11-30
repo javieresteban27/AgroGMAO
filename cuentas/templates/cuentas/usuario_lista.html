@@ -4,7 +4,10 @@
 {% block titulo %}{% translate "Usuarios" %} · AgroGMAO{% endblock %}
 
 {% block contenido %}
-    <h1 class="h3 mb-3">{% translate "Usuarios" %}</h1>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">{% translate "Usuarios" %}</h1>
+        <a href="{% url 'usuario_alta' %}" class="btn btn-primary btn-lg">{% translate "Nuevo usuario" %}</a>
+    </div>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
@@ -24,7 +27,7 @@
                         <td>
                             {% if usuario.is_active %}
                                 <span class="badge text-bg-success">{% translate "Activo" %}</span>
-                            {% else % }
+                            {% else %}
                                 <span class="badge text-bg-secondary">{% translate "Desactivado" %}</span>
                             {% endif %}
                             {% if usuario.contrasena_temporal %}

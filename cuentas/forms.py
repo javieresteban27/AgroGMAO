@@ -32,6 +32,13 @@ class UsuarioFormBase(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
+        for campo in self.fields.values():
+            if isinstance(
+                campo.widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple)
+            ):
+                campo.widget.attrs["class"] = "form-check-input"
+            else:
+                campo.widget.attrs["class"] = "form-control form-control-lg"
 
     def save(self, commit=True):
         usuario = super().save(commit=commit)

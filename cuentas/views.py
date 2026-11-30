@@ -1,7 +1,10 @@
-from django.views.generic import ListView
+from django.views.generic import ListView, CreateView
+from django.contrib import messages
+from django.urls import reverse_lazy
 
 from .models import Usuario
 from .permisos import GERENTE, PerfilRequeridoMixin
+from .forms import UsuarioAltaForm
 
 class UsuarioLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -12,3 +15,16 @@ class UsuarioLista(PerfilRequeridoMixin, ListView):
         return Usuario.objects.prefetch_related("groups").order_by(
             "-is_active", "first_name", "username"
         )
+
+class UsuarioAlta(PerfilRequeridoMixin, CreateView):
+    perfiles = (GERENTE,)
+    form_class = UsuarioAltaForm
+    template_name = "cuentas/usuario_form.html"
+    success_url = reverse_lazy("usuarios")
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        messages.success(
+            self.request, "Usuario creado. Su contraseña inicial es temporal."
+        )
+        return respuesta
