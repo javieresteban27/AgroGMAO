@@ -485,3 +485,97 @@ class AltaDeUsuariosTests(TestCase):
         respuesta = self.client.post(reverse("usuario_alta"), self.datos())
         self.assertEqual(respuesta.status_code, 403)
         self.assertFalse(Usuario.objects.filter(username="luis").exists())
+
+class EdicionDeUsuariosTests(TestCase):
+    def crear(self, nombre, *grupos, **extra):
+        usuario = Usuario.objects.create_user(
+            username=nombre,
+            password="clave-123",
+            first_name=nombre.capitalize(),
+            **extra,
+        )
+        for grupo in grupos:
+            usuario.groups.add(Group.objects.get(name=grupo))
+        return usuario
+
+    def setUp(self):
+        self.gerente = self.crear("jefe", GERENTE)
+        self.client.force_login(self.gerente)
+
+    def url(self, usuario):
+        return reverse("usuario_edicion", args=[usuario.pk])
+
+    def datos(self, usuario, perfiles, activo=True):
+        datos = {
+            "username": usuario.username,
+            "first_name": usuario.first_name,
+            "last_name": "",
+            "perfiles": [Group.objects.get(name=p).pk for p in perfiles],
+        }
+        if activo:
+            datos["is_active"] = "on"
+        return datos
+
+    def test_el_formulario_muestra_los_perfiles_actuales(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario),
+            self.datos(operario, [OPERARIO, MECANICO]),
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Cambios guardados")
+        nombres = {grupo.name for grupo in operario.groups.all()}
+        self.assertEqual(nombres, {OPERARIO, MECANICO})
+
+    def test_se_cambian_los_perfiles(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario),
+            self.datos(operario, [OPERARIO, MECANICO]),
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.assertContains(respuesta, "Cambios guardados")
+        nombres = {grupo.name for grupo in operario.groups.all()}
+        self.assertEqual(nombres, {OPERARIO, MECANICO})
+
+    def test_se_desactiva_un_usuario_sin_borrarlo(self):
+        operario = self.crear("juan", OPERARIO)
+        self.client.post(
+            self.url(operario), self.datos(operario, [OPERARIO], activo=False)
+        )
+        operario.refresh_from_db()
+        self.assertFalse(operario.is_active)
+        self.assertTrue(Usuario.objects.filter(pk=operario.pk).exists())
+
+    def test_no_deja_desactivar_al_unico_gerente(self):
+        respuesta = self.client.post(
+            self.url(self.gerente),
+            self.datos(self.gerente, [GERENTE], activo=False),
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(
+            respuesta, "Tiene que quedar al menos un gerente activo."
+        )
+        self.gerente.refresh_from_db()
+        self.assertTrue(self.gerente.is_active)
+
+    def test_la_edicion_exige_un_perfil(self):
+        operario = self.crear("juan", OPERARIO)
+        respuesta = self.client.post(
+            self.url(operario), self.datos(operario, [])
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Elige al menos un perfil.")
+
+    def test_un_operario_no_puede_editar(self):
+        operario = self.crear("juan", OPERARIO)
+        self.client.force_login(operario)
+        respuesta = self.client.post(
+            self.url(self.gerente), self.datos(self.gerente, [OPERARIO])
+        )
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(
+            {grupo.name for grupo in self.gerente.groups.all()}, {GERENTE}
+        )

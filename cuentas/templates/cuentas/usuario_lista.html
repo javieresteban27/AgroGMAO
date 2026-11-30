@@ -16,6 +16,7 @@
                     <th>{% translate "Usuario" %}</th>
                     <th>{% translate "Perfiles" %}</th>
                     <th>{% translate "Estado" %}</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -33,6 +34,9 @@
                             {% if usuario.contrasena_temporal %}
                                 <span class="badge text-bg-warning">{% translate "Contraseña temporal" %}</span>
                             {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'usuario_edicion' usuario.pk %}" class="btn btn-outline-primary">{% translate "Editar" %}</a>
                         </td>
                     </tr>
                 {% endfor %}
