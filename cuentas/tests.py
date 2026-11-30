@@ -579,3 +579,33 @@ class EdicionDeUsuariosTests(TestCase):
         self.assertEqual(
             {grupo.name for grupo in self.gerente.groups.all()}, {GERENTE}
         )
+
+class DesactivacionTests(TestCase):
+    def test_un_usuario_desactivado_no_puede_entrar(self):
+        Usuario.objects.create_user(
+            username="baja", password="clave-123", is_active=False
+        )
+        respuesta = self.client.post(
+            reverse("login"), {"username": "baja", "password": "clave-123"}
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_al_desactivarlo_pierde_la_sesion_que_tuviera_abierta(self):
+        usuario = Usuario.objects.create_user(username="juan", password="clave-123")
+        self.client.force_login(usuario)
+        usuario.is_active = False
+        usuario.save()
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
+        )
+
+    def test_no_hay_forma_de_borrar_un_usuario_desde_la_aplicacion(self):
+        gerente = Usuario.objects.create_user(username="jefe", password="clave-123")
+        gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(gerente)
+        otro = Usuario.objects.create_user(username="juan", password="clave-123")
+        respuesta = self.client.delete(reverse("usuario_edicion", args=[otro.pk]))
+        self.assertEqual(respuesta.status_code, 405)
+        self.assertTrue(Usuario.objects.filter(pk=otro.pk).exists())
