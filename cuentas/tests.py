@@ -609,3 +609,13 @@ class DesactivacionTests(TestCase):
         respuesta = self.client.delete(reverse("usuario_edicion", args=[otro.pk]))
         self.assertEqual(respuesta.status_code, 405)
         self.assertTrue(Usuario.objects.filter(pk=otro.pk).exists())
+
+class BotonSalirTests(TestCase):
+    def test_el_boton_de_salir_esta_siempre_visible(self):
+        usuario = Usuario.objects.create_user(username="luis", password="clave-123")
+        self.client.force_login(usuario)
+        html = self.client.get(reverse("inicio")).content.decode()
+        self.assertIn(reverse("logout"), html)
+        self.assertLess(
+            html.index(reverse("logout")), html.index('id="menu-principal"')
+        )
