@@ -1,17 +1,20 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, AnonymousUser
 
-from django.test import TestCase, Client, override_settings
+from django.test import TestCase, Client, override_settings, RequestFactory
 from django.urls import reverse, include, path
 from django.conf import settings
 
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory
 from django.views import View
 from django.http import HttpResponse
-from django.contrib.auth.models import AnonymousUser
+
+from django.contrib.sessions.models import Session
+from django.utils import timezone
 
 from .forms import UsuarioAltaForm, UsuarioEdicionForm
+
+from datetime import timedelta
 
 from .permisos import (
     GERENTE,
@@ -609,3 +612,37 @@ class DesactivacionTests(TestCase):
         respuesta = self.client.delete(reverse("usuario_edicion", args=[otro.pk]))
         self.assertEqual(respuesta.status_code, 405)
         self.assertTrue(Usuario.objects.filter(pk=otro.pk).exists())
+
+class BotonSalirTests(TestCase):
+    def test_el_boton_de_salir_esta_siempre_visible(self):
+        usuario = Usuario.objects.create_user(username="luis", password="clave-123")
+        self.client.force_login(usuario)
+        html = self.client.get(reverse("inicio")).content.decode()
+        self.assertIn(reverse("logout"), html)
+        self.assertLess(
+            html.index(reverse("logout")), html.index('id="menu-principal"')
+        )
+
+class SesionTests(TestCase):
+    def setUp(self):
+        usuario = Usuario.objects.create_user(username="luis", password="clave-123")
+        self.client.force_login(usuario)
+
+    def test_cada_peticion_renueva_la_caducidad(self):
+        Session.objects.update(expire_date=timezone.now() + timedelta(minutes=1))
+        self.client.get(reverse("inicio"))
+        restante = Session.objects.get().expire_date - timezone.now()
+        self.assertGreater(
+            restante, timedelta(seconds=settings.SESSION_COOKIE_AGE - 60)
+        )
+
+    def test_una_sesion_caducada_pide_entrar_de_nuevo(self):
+        Session.objects.update(expire_date=timezone.now() - timedelta(minutes=1))
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
+        )
+
+    def test_la_duracion_es_razonable_para_el_movil_de_campo(self):
+        self.assertGreaterEqual(settings.SESSION_COOKIE_AGE, 30 * 60)
+        self.assertLessEqual(settings.SESSION_COOKIE_AGE, 12 * 3600)

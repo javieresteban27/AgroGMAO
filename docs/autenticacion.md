@@ -32,3 +32,10 @@ Detrás de Docker o de un proxy todas las peticiones pueden llegar con la misma 
 - Es una biblioteca muy extendida y mantenida, compatible con Django 5.2 y Python 3.13.
 - **Licencia MIT**, compatible con la del proyecto (RNF-08).
 - Coste: una dependencia más y sus propias tablas (migraciones de `axes`).
+
+## Sesión (US-06)
+
+- **Cerrar sesión:** el botón 'Salir' está siempre visible en la barra superior, también en el móvil.
+- **Caducidad por inactividad:** la sesión se cierra tras 2 horas sin actividad. Cada petición renueva el plazo (`SESSION_SAVE_EVERY_REQUEST`), de modo que cuenta desde la última vez que se usó la aplicación y no desde el inicio de sesión.
+- **Ajustable:** con la variable `DJANGO_SESSION_MINUTOS` (por defecto, 120). El valor está pendiente de validar en la prueba con usuarios.
+- Un móvil perdido en el campo deja de dar acceso a los datos pasado este tiempo.

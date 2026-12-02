@@ -11,6 +11,12 @@
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
       <a class="navbar-brand" href="{% url 'inicio' %}">AgroGMAO</a>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}" class="d-flex">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-light">{% translate "Salir" %}</button>
+          </form>
+        {% endif %}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
               data-bs-target="#menu-principal" aria-controls="menu-principal"
               aria-expanded="false" aria-label="{% translate 'Mostrar u ocultar el menú' %}">
@@ -27,12 +33,6 @@
             </li>
           {% endif %}
         </ul>
-        {% if user.is_authenticated %}
-          <form method="post" action="{% url 'logout' %}" class="d-flex">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-light">{% translate "Salir" %}</button>
-          </form>
-        {% endif %}
       </div>
     </div>
   </nav>
