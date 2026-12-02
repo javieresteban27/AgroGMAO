@@ -183,3 +183,8 @@ CSRF_COOKIE_SECURE = COOKIES_SEGURAS
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+
+# Sesión (US-06): se cierra tras un tiempo sin actividad. Cada petición renueva
+# el plazo. La duración se ajusta con DJANGO_SESION_MINUTOS (por defecto, 2 horas).
+SESSION_COOKIE_AGE = int(env("DJANGO_SESSION_MINUTOS", "120")) * 60
+SESSION_SAVE_EVERY_REQUEST = True
