@@ -14,7 +14,19 @@ Este proyecto es un Trabajo de Fin de Grado (TFG) del Grado en Ingeniería Infor
 - **Autor:** Javier Esteban González
 - **Tutor:** David González Asenjo
 
-## Funcionalidades previstas
+## Estado del proyecto
+
+En desarrollo el hito H1 (base).
+
+**Disponible**
+
+- Acceso con usuario y contraseña, con bloqueo temporal tras tres intentos fallidos.
+- Perfiles de operario, mecánico y gerente, acumulables.
+- Gestión de usuarios por el gerente: alta, edición y desactivación.
+- Cierre de sesión manual y por inactividad.
+- Interfaz adaptada a móvil y ordenador.
+
+**Previsto**
 
 - Inventario de equipos (cosechadoras, aperos y otra maquinaria).
 - Registro de incidencias.
@@ -26,18 +38,76 @@ Este proyecto es un Trabajo de Fin de Grado (TFG) del Grado en Ingeniería Infor
 - Informes.
 - Uso cómodo desde el móvil y ordenador, pensado también para personas con poca experiencia digital.
 
-## Tecnologías previstas
+## Tecnologías
 
-Pila provisional, pendiente de confirmar:
-
-- Python
-- PostgreSQL
+- Python 3.13 y Django 5.2 LTS
+- PostgreSQL 16
+- Bootstrap 5.3.8, servido en local
+- django-axes para el bloqueo de accesos
 - Docker y Docker Compose
-- Aplicación web adaptable a móvil y ordenador
+- GitHub Actions para las pruebas y la cobertura
 
-## Estado del proyecto
+## Instalación
 
-En fase inicial: configuración del repositorio y de la gestión del proyecto.
+Solo se necesitan [Git](https://git-scm.com/) y [Docker](https://www.docker.com/products/docker-desktop/).
+
+```bash
+git clone https://github.com/javieresteban27/AgroGMAO.git
+cd AgroGMAO
+docker compose up --build
+```
+
+Con la aplicación en marcha, en otra terminal, crea el primer usuario:
+
+```bash
+docker compose run --rm web python manage.py createsuperuser
+```
+
+Abre <http://localhost:8000>, entra con ese usuario y da de alta el primer gerente en **Usuarios**.
+
+Para parar la aplicación: `docker compose down`. Los datos se conservan.
+
+> Esta configuración es para desarrollo. No la publiques en Internet tal como está.
+
+## Configuración
+
+Sin archivo `.env` se usan valores de desarrollo. Para cambviarlos, copia `.env.example` a `.env`.
+
+| Variable | Para qué sirve |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Clave secreta de Django |
+| `DJANGO_DEBUG` | Modo de depuración (`true` solo en desarrollo) |
+| `DJANGO_ALLOWED_HOSTS` | Dominios permitidos, separados por comas |
+| `DJANGO_COOKIES_SEGURAS` | `true` cuando se sirva por HTTPS |
+| `DJANGO_SESSION_MINUTOS` | Minutos de inactividad hasta cerrar la sesión (120) |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base de datos |
+
+## Pruebas
+
+```bash
+docker compose run --rm web python manage.py test
+```
+
+La cobertura se calcula en la integración continua, con un mínimo del 80%.
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `config/` | Configuración de Django |
+| `core/` | Página de inicio y elementos comunes |
+| `cuentas/` | Usuarios, acceso y permisos |
+| `explotacion/` | Parámetros y clases de actividad |
+| `equipos/` | Familias de equipos y equipos |
+| `templates/` | Plantillas comunes |
+| `docs/` | Documentación y cierres de sprint |
+
+## Documentación
+
+- [Modelo de datos](docs/modelo-datos.md)
+- [Autenticación y sesión](docs/autenticacion.md)
+- [Roles y permisos](docs/roles-y-permisos.md)
+- [Gestión de usuarios](docs/gestion-de-usuarios.md)
 
 ## Gestión del proyecto
 
