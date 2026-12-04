@@ -19,4 +19,5 @@ urlpatterns = [
         views.UsuarioEdicion.as_view(),
         name="usuario_edicion",
     ),
+    path("contrasena/", views.CambiarContrasena.as_view(), name="cambiar_contrasena"),
 ]

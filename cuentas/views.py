@@ -1,10 +1,11 @@
 from django.views.generic import ListView, CreateView, UpdateView
 from django.contrib import messages
+from django.contrib.auth.views import PasswordChangeView
 from django.urls import reverse_lazy
 
 from .models import Usuario
 from .permisos import GERENTE, PerfilRequeridoMixin
-from .forms import UsuarioAltaForm, UsuarioEdicionForm
+from .forms import UsuarioAltaForm, UsuarioEdicionForm, CambiarContrasenaForm
 
 class UsuarioLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -40,3 +41,14 @@ class UsuarioEdicion(PerfilRequeridoMixin, UpdateView):
         respuesta = super().form_valid(form)
         messages.success(self.request, "Cambios guardados.")
         return respuesta
+
+class CambiarContrasena(PasswordChangeView):
+    form_class = CambiarContrasenaForm
+    template_name = "cuentas/contrasena_form.html"
+    success_url = reverse_lazy("inicio")
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        messages.success(self.request, "Contraseña cambiada.")
+        return respuesta
+

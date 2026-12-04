@@ -646,3 +646,36 @@ class SesionTests(TestCase):
     def test_la_duracion_es_razonable_para_el_movil_de_campo(self):
         self.assertGreaterEqual(settings.SESSION_COOKIE_AGE, 30 * 60)
         self.assertLessEqual(settings.SESSION_COOKIE_AGE, 12 * 3600)
+
+class CambioDeContrasenaTests(TestCase):
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123", contrasena_temporal=True
+        )
+        self.client.force_login(self.usuario)
+
+    def cambiar(self, actual, nueva):
+        return self.client.post(
+            reverse("cambiar_contrasena"),
+            {"old_password": actual, "new_password1": nueva, "new_password2": nueva},
+        )
+
+    def test_cambia_la_contrasena_y_quita_la_marca_de_temporal(self):
+        respuesta = self.cambiar("clave-123", "tractor-verde-42")
+        self.assertRedirects(respuesta, reverse("inicio"))
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password("tractor-verde-42"))
+        self.assertFalse(self.usuario.contrasena_temporal)
+
+    def test_rechaza_una_contrasena_no_valida(self):
+        casos = [
+            ("incorrecta", "tractor-verde-42"), # actual equivocada
+            ("clave-123", "abc12"), # demasiado corta
+            ("clave-123", "clave-123"), # igual que la actual
+        ]
+        for actual, nueva in casos:
+            with self.subTest(actual=actual, nueva=nueva):
+                self.assertEqual(self.cambiar(actual, nueva).status_code, 200)
+                self.usuario.refresh_from_db()
+                self.assertTrue(self.usuario.check_password("clave-123"))
+                self.assertTrue(self.usuario.contrasena_temporal)
