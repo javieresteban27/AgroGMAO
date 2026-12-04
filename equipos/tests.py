@@ -52,7 +52,7 @@ class EquipoTests(TestCase):
         equipo = Equipo(denominacion="Tractor viejo", familia=self.familia)
         self.assertEqual(str(equipo), "Tractor viejo")
 
-    def test_los_estados_son_activo_en_reparacion_y_baja(self):
+    def test_los_estados_son_activo_en_taller_y_baja(self):
         self.assertEqual(
             set(Equipo.Estado.values), {"activo", "en_taller", "baja"}
         )

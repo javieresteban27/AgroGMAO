@@ -11,7 +11,7 @@ El gerente da de alta, edita y desactiva usuarios, y les asigna uno o varios per
 
 ## Reglas
 
-- **Los usuarios no se borran, se desactivan** (RN-05). No existe ninguna pantalla ni ruta de borrado, y el servidor rechaza una petición de borrado. Un usuario desactivado conserva su historial, desaparece de los desplegables y no puede entrrar. Si estaba dentro con la sesión abierta, la pierde en su siguiente petición.
+- **Los usuarios no se borran, se desactivan** (RN-05). No existe ninguna pantalla ni ruta de borrado, y el servidor rechaza una petición de borrado. Un usuario desactivado conserva su historial, desaparece de los desplegables y no puede entrar. Si estaba dentro con la sesión abierta, la pierde en su siguiente petición.
 - **Siempre queda al menos un gerente activo.** No se puede desactivar al último gerente ni quitarle su perfil. La regla se comprueba contra la base de datos, y un gerente desactivado no cuenta.
 - **Al menos un perfil.** Todo usuario tiene uno o más perfiles, que se suman.
 - **Contraseña inicial temporal.** Se valida con las reglas de Django (longitud mínima, que no sea común ni solo números, que no se parezca al usuario) y el usuario queda marcado con `contrasena_temporal`. En la lista aparece la etiqueta 'Contraseña temporal'. Obligar a cambiarla en el primer acceso es la historia US-04, todavía no hecha.

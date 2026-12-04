@@ -168,7 +168,7 @@ AXES_COOLOFF_TIME = timedelta(minutes=3)
 AXES_LOCKOUT_PARAMETERS = ["username"]
 """
 Se bloquea solo por usuario: detrás de Docker o de un proxy todas las
-las peticiones pueden llegar con la misma IP y un bloqueo por IP dejaría
+peticiones pueden llegar con la misma IP y un bloqueo por IP dejaría
 fuera a todos. Revisar al desplegar en un servidor propio.
 """
 SILENCED_SYSTEM_CHECKS = ["axes.W006"]
@@ -185,6 +185,6 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 
 # Sesión (US-06): se cierra tras un tiempo sin actividad. Cada petición renueva
-# el plazo. La duración se ajusta con DJANGO_SESION_MINUTOS (por defecto, 2 horas).
+# el plazo. La duración se ajusta con DJANGO_SESSION_MINUTOS (por defecto, 2 horas).
 SESSION_COOKIE_AGE = int(env("DJANGO_SESSION_MINUTOS", "120")) * 60
 SESSION_SAVE_EVERY_REQUEST = True
