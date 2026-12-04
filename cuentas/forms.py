@@ -1,6 +1,8 @@
 from django import forms
+
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.core.exceptions import ValidationError
 
 from .models import Usuario
@@ -97,3 +99,32 @@ class UsuarioEdicionForm(UsuarioFormBase):
         if es_gerente_ahora and not seguira_de_gerente and not quedan_otros:
             raise ValidationError("Tiene que quedar al menos un gerente activo.")
         return datos
+
+class CambiarContrasenaForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs["class"] = "form-control form-control-lg"
+
+    def clean(self):
+        datos = super().clean()
+        nueva = datos.get("new_password1")
+        if nueva and nueva == datos.get("old_password"):
+            self.add_error(
+                "new_password1", "La contraseña nueva tiene que ser distinta."
+            )
+        return datos
+
+    def save(self, commit=True):
+        self.user.contrasena_temporal = False
+        return super().save(commit=commit)
+
+class RestablecerContrasenaForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs["class"] = "form-control form-control-lg"
+
+    def save(self, commit=True):
+        self.user.contrasena_temporal = True
+        return super().save(commit=commit)

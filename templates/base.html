@@ -32,6 +32,11 @@
               <a class="nav-link" href="{% url 'usuarios' %}">{% translate "Usuarios" %}</a>
             </li>
           {% endif %}
+          {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'cambiar_contrasena' %}">{% translate "Cambiar contraseña" %}</a>
+            </li>
+          {% endif %}
         </ul>
       </div>
     </div>

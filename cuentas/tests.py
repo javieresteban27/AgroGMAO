@@ -646,3 +646,128 @@ class SesionTests(TestCase):
     def test_la_duracion_es_razonable_para_el_movil_de_campo(self):
         self.assertGreaterEqual(settings.SESSION_COOKIE_AGE, 30 * 60)
         self.assertLessEqual(settings.SESSION_COOKIE_AGE, 12 * 3600)
+
+class CambioDeContrasenaTests(TestCase):
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123", contrasena_temporal=True
+        )
+        self.client.force_login(self.usuario)
+
+    def cambiar(self, actual, nueva):
+        return self.client.post(
+            reverse("cambiar_contrasena"),
+            {"old_password": actual, "new_password1": nueva, "new_password2": nueva},
+        )
+
+    def test_cambia_la_contrasena_y_quita_la_marca_de_temporal(self):
+        respuesta = self.cambiar("clave-123", "tractor-verde-42")
+        self.assertRedirects(respuesta, reverse("inicio"))
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password("tractor-verde-42"))
+        self.assertFalse(self.usuario.contrasena_temporal)
+
+    def test_rechaza_una_contrasena_no_valida(self):
+        casos = [
+            ("incorrecta", "tractor-verde-42"), # actual equivocada
+            ("clave-123", "abc12"), # demasiado corta
+            ("clave-123", "clave-123"), # igual que la actual
+        ]
+        for actual, nueva in casos:
+            with self.subTest(actual=actual, nueva=nueva):
+                self.assertEqual(self.cambiar(actual, nueva).status_code, 200)
+                self.usuario.refresh_from_db()
+                self.assertTrue(self.usuario.check_password("clave-123"))
+                self.assertTrue(self.usuario.contrasena_temporal)
+
+class ContrasenaTemporalTests(TestCase):
+    def entrar(self, temporal):
+        usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123", contrasena_temporal=temporal
+        )
+        self.client.force_login(usuario)
+
+    def test_con_temporal_cualquier_pantalla_lleva_a_cambiarla(self):
+        self.entrar(temporal=True)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertRedirects(respuesta, reverse("cambiar_contrasena"))
+
+    def test_con_temporal_se_puede_salir(self):
+        self.entrar(temporal=True)
+        respuesta = self.client.post(reverse("logout"))
+        self.assertRedirects(respuesta, reverse("login"))
+
+    def test_sin_temporal_se_navega_con_normalidad(self):
+        self.entrar(temporal=False)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_tras_cambiarla_se_puede_navegar(self):
+        self.entrar(temporal=True)
+        self.client.post(
+            reverse("cambiar_contrasena"),
+            {
+                "old_password": "clave-123",
+                "new_password1": "tractor-verde-42",
+                "new_password2": "tractor-verde-42",
+            },
+        )
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
+
+class RestablecerContrasenaTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(username="jefe", password="Clave-123")
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.otro = Usuario.objects.create_user(username="juan", password="Clave-123")
+        self.client.force_login(self.gerente)
+
+    def restablecer(self, usuario):
+        return self.client.post(
+            reverse("usuario_contrasena", args=[usuario.pk]),
+            {"new_password1": "temporal-campo-7", "new_password2": "temporal-campo-7"},
+        )
+
+    def test_el_gerente_asigna_una_temporal(self):
+        respuesta = self.restablecer(self.otro)
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.otro.refresh_from_db()
+        self.assertTrue(self.otro.check_password("temporal-campo-7"))
+        self.assertTrue(self.otro.contrasena_temporal)
+
+    def test_quien_no_es_gerente_no_puede(self):
+        self.client.force_login(self.otro)
+        respuesta = self.restablecer(self.gerente)
+        self.assertEqual(respuesta.status_code, 403)
+        self.gerente.refresh_from_db()
+        self.assertTrue(self.gerente.check_password("Clave-123"))
+
+    def test_no_puede_restablecer_la_suya(self):
+        self.assertEqual(self.restablecer(self.gerente).status_code, 404)
+
+    def test_no_puede_restablecer_la_de_un_superusuario(self):
+        admin = Usuario.objects.create_superuser("admin", password="Clave-123")
+        self.assertEqual(self.restablecer(admin).status_code, 404)
+
+    def test_el_usuario_pierde_la_sesion_abierta(self):
+        movil = Client()
+        movil.force_login(self.otro)
+        self.restablecer(self.otro)
+        respuesta = movil.get(reverse("inicio"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
+        )
+
+    def test_la_pantalla_muestra_de_quien_es_la_contrasena(self):
+        respuesta = self.client.get(
+            reverse("usuario_contrasena", args=[self.otro.pk])
+        )
+        self.assertContains(respuesta, "Contraseña temporal para")
+        self.assertContains(respuesta, "juan")
+
+    def test_la_lista_no_ofrece_restablecer_la_propia(self):
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, reverse("usuario_contrasena", args=[self.otro.pk])
+        )
+        self.assertNotContains(respuesta, reverse("usuario_contrasena", args=[self.gerente.pk]))

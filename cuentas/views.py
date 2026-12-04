@@ -1,10 +1,12 @@
-from django.views.generic import ListView, CreateView, UpdateView
+from django.views.generic import ListView, CreateView, UpdateView, FormView
 from django.contrib import messages
+from django.contrib.auth.views import PasswordChangeView
 from django.urls import reverse_lazy
+from django.shortcuts import get_object_or_404
 
 from .models import Usuario
 from .permisos import GERENTE, PerfilRequeridoMixin
-from .forms import UsuarioAltaForm, UsuarioEdicionForm
+from .forms import UsuarioAltaForm, UsuarioEdicionForm, CambiarContrasenaForm, RestablecerContrasenaForm
 
 class UsuarioLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -40,3 +42,38 @@ class UsuarioEdicion(PerfilRequeridoMixin, UpdateView):
         respuesta = super().form_valid(form)
         messages.success(self.request, "Cambios guardados.")
         return respuesta
+
+class CambiarContrasena(PasswordChangeView):
+    form_class = CambiarContrasenaForm
+    template_name = "cuentas/contrasena_form.html"
+    success_url = reverse_lazy("inicio")
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        messages.success(self.request, "Contraseña cambiada.")
+        return respuesta
+
+class RestablecerContrasena(PerfilRequeridoMixin, FormView):
+    perfiles = (GERENTE,)
+    form_class = RestablecerContrasenaForm
+    template_name = "cuentas/contrasena_form.html"
+    success_url = reverse_lazy("usuarios")
+
+    def get_form_kwargs(self):
+        # La propia se cambia en su pantalla, y un gerente no toca superusuarios
+        usuarios = Usuario.objects.exclude(pk=self.request.user.pk)
+        if not self.request.user.is_superuser:
+            usuarios = usuarios.exclude(is_superuser=True)
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = get_object_or_404(usuarios, pk=self.kwargs["pk"])
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["destino"] = contexto["form"].user
+        return contexto
+
+    def form_valid(self, form):
+        form.save()
+        messages.success(self.request, "Contraseña temporal asignada.")
+        return super().form_valid(form)
