@@ -38,7 +38,7 @@ class Equipo(Trazable):
         max_length=15, choices=Estado.choices, default=Estado.ACTIVO
     )
     fecha_baja = models.DateField(null=True, blank=True)
-    observacoines = models.TextField(blank=True)
+    observaciones = models.TextField(blank=True)
 
     class Meta:
         ordering = ["denominacion"]
