@@ -25,6 +25,7 @@ En desarrollo el hito H1 (base).
 - Gestión de usuarios por el gerente: alta, edición y desactivación.
 - Cierre de sesión manual y por inactividad.
 - Interfaz adaptada a móvil y ordenador.
+- Cambio de contraseña propia, restablecimiento por el gerente y cambio obligatorio de las temporales.
 
 **Previsto**
 
@@ -108,6 +109,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Autenticación y sesión](docs/autenticacion.md)
 - [Roles y permisos](docs/roles-y-permisos.md)
 - [Gestión de usuarios](docs/gestion-de-usuarios.md)
+- [Contraseñas](docs/contrasenas.md)
 
 ## Gestión del proyecto
 
