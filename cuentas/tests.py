@@ -714,3 +714,60 @@ class ContrasenaTemporalTests(TestCase):
         )
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(respuesta.status_code, 200)
+
+class RestablecerContrasenaTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(username="jefe", password="Clave-123")
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.otro = Usuario.objects.create_user(username="juan", password="Clave-123")
+        self.client.force_login(self.gerente)
+
+    def restablecer(self, usuario):
+        return self.client.post(
+            reverse("usuario_contrasena", args=[usuario.pk]),
+            {"new_password1": "temporal-campo-7", "new_password2": "temporal-campo-7"},
+        )
+
+    def test_el_gerente_asigna_una_temporal(self):
+        respuesta = self.restablecer(self.otro)
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.otro.refresh_from_db()
+        self.assertTrue(self.otro.check_password("temporal-campo-7"))
+        self.assertTrue(self.otro.contrasena_temporal)
+
+    def test_quien_no_es_gerente_no_puede(self):
+        self.client.force_login(self.otro)
+        respuesta = self.restablecer(self.gerente)
+        self.assertEqual(respuesta.status_code, 403)
+        self.gerente.refresh_from_db()
+        self.assertTrue(self.gerente.check_password("Clave-123"))
+
+    def test_no_puede_restablecer_la_suya(self):
+        self.assertEqual(self.restablecer(self.gerente).status_code, 404)
+
+    def test_no_puede_restablecer_la_de_un_superusuario(self):
+        admin = Usuario.objects.create_superuser("admin", password="Clave-123")
+        self.assertEqual(self.restablecer(admin).status_code, 404)
+
+    def test_el_usuario_pierde_la_sesion_abierta(self):
+        movil = Client()
+        movil.force_login(self.otro)
+        self.restablecer(self.otro)
+        respuesta = movil.get(reverse("inicio"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
+        )
+
+    def test_la_pantalla_muestra_de_quien_es_la_contrasena(self):
+        respuesta = self.client.get(
+            reverse("usuario_contrasena", args=[self.otro.pk])
+        )
+        self.assertContains(respuesta, "Contraseña temporal para")
+        self.assertContains(respuesta, "juan")
+
+    def test_la_lista_no_ofrece_restablecer_la_propia(self):
+        respuesta = self.client.get(reverse("usuarios"))
+        self.assertContains(
+            respuesta, reverse("usuario_contrasena", args=[self.otro.pk])
+        )
+        self.assertNotContains(respuesta, reverse("usuario_contrasena", args=[self.gerente.pk]))

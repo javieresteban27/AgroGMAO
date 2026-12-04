@@ -2,7 +2,7 @@ from django import forms
 
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.core.exceptions import ValidationError
 
 from .models import Usuario
@@ -117,4 +117,14 @@ class CambiarContrasenaForm(PasswordChangeForm):
 
     def save(self, commit=True):
         self.user.contrasena_temporal = False
+        return super().save(commit=commit)
+
+class RestablecerContrasenaForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs["class"] = "form-control form-control-lg"
+
+    def save(self, commit=True):
+        self.user.contrasena_temporal = True
         return super().save(commit=commit)

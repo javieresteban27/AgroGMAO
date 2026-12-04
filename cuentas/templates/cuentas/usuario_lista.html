@@ -37,6 +37,11 @@
                         </td>
                         <td class="text-end">
                             <a href="{% url 'usuario_edicion' usuario.pk %}" class="btn btn-outline-primary">{% translate "Editar" %}</a>
+                            {% if usuario != user %}
+                                {% if user.is_superuser or not usuario.is_superuser %}
+                                    <a href="{% url 'usuario_contrasena' usuario.pk %}" class="btn btn-outline-secondary">{% translate "Restablecer contraseña" %}</a>
+                                {% endif %}
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
