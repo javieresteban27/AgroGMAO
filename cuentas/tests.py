@@ -679,3 +679,38 @@ class CambioDeContrasenaTests(TestCase):
                 self.usuario.refresh_from_db()
                 self.assertTrue(self.usuario.check_password("clave-123"))
                 self.assertTrue(self.usuario.contrasena_temporal)
+
+class ContrasenaTemporalTests(TestCase):
+    def entrar(self, temporal):
+        usuario = Usuario.objects.create_user(
+            username="luis", password="clave-123", contrasena_temporal=temporal
+        )
+        self.client.force_login(usuario)
+
+    def test_con_temporal_cualquier_pantalla_lleva_a_cambiarla(self):
+        self.entrar(temporal=True)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertRedirects(respuesta, reverse("cambiar_contrasena"))
+
+    def test_con_temporal_se_puede_salir(self):
+        self.entrar(temporal=True)
+        respuesta = self.client.post(reverse("logout"))
+        self.assertRedirects(respuesta, reverse("login"))
+
+    def test_sin_temporal_se_navega_con_normalidad(self):
+        self.entrar(temporal=False)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_tras_cambiarla_se_puede_navegar(self):
+        self.entrar(temporal=True)
+        self.client.post(
+            reverse("cambiar_contrasena"),
+            {
+                "old_password": "clave-123",
+                "new_password1": "tractor-verde-42",
+                "new_password2": "tractor-verde-42",
+            },
+        )
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
