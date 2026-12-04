@@ -6,7 +6,7 @@ Borrador de datos para pruebas y demostraciones. Las marcas y modelos son los t�
 | --- | --- | --- | --- | --- | --- | --- |
 | Tractor grande | Tractor | John Deere | 6400 | 1998 | 9.400 | activo |
 | Tractor de la viña | Tractor | Deutz-Fahr | DX 3.60 | 1992 | 6.200 | activo |
-| Tractor viejo | Tractor | Ebro | 6100 | 1982 | 11.800 | en_reparacion |
+| Tractor viejo | Tractor | Ebro | 6100 | 1982 | 11.800 | en_taller |
 | Tractor mediano | Tractor | New Holland | TM 140 | 2004 | 7.300 | activo |
 | Cosechadora | Cosechadora | Claas | Dominator 98 | 1999 | 4.100 | activo |
 | Sembradora de 3 metros | Sembradora | Gil | S-300 | 2010 | sin horómetro | activo |

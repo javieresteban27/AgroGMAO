@@ -1,6 +1,6 @@
 # Roles y permisos (US-02)
 
-Cada usuario tiene uno o varios perfiles, que limitan lo que ve y lo que hace. El perfil **no es un campo** del model `Usuario`: sale de los grupos de Django.
+Cada usuario tiene uno o varios perfiles, que limitan lo que ve y lo que hace. El perfil **no es un campo** del modelo `Usuario`: sale de los grupos de Django.
 
 ## Los tres perfiles
 
@@ -32,7 +32,7 @@ class ListaDeOrdenes(PerfilRequeridoMixin, ListView):
 ```
 
 - Sin sesión, `LoginRequiredMiddleware` redirige al inicio de sesión.
-- Con sesión pero sin el perfil, se lanza `PermisionDenied` y se muestra `templates/403.html`: 'No tienes permiso para ver esto'.
+- Con sesión pero sin el perfil, se lanza `PermissionDenied` y se muestra `templates/403.html`: 'No tienes permiso para ver esto'.
 
 ## Permisos por perfil
 

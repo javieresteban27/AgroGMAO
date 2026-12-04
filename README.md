@@ -71,7 +71,7 @@ Para parar la aplicación: `docker compose down`. Los datos se conservan.
 
 ## Configuración
 
-Sin archivo `.env` se usan valores de desarrollo. Para cambviarlos, copia `.env.example` a `.env`.
+Sin archivo `.env` se usan valores de desarrollo. Para cambiarlos, copia `.env.example` a `.env`.
 
 | Variable | Para qué sirve |
 | --- | --- |

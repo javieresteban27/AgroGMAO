@@ -24,7 +24,7 @@ El bloqueo responde con **HTTP 429** y la pantalla `cuentas/bloqueado.html`.
 
 ### Por qué se bloquea por usuario y no por IP
 
-Detrás de Docker o de un proxy todas las peticiones pueden llegar con la misma IP. Un bloqueo por IP dejaría sin acceso a todos los usuarios a la vez. La contrapartida es que alguien podría bloquear la cuenta de otro adivinando su nombre de usuario, y que no se limita a quien prueba muchos usuarios distintos desde una misma IP. Se acepta para el alcande del proyecto (pocos usuarios, una explotación). Axes avisa de esto con `axes.W006`, que se silencia a propósito en `SILENCED_SYSTEM_CHECKS`. **Revisar al desplegar en un servidor propio.**
+Detrás de Docker o de un proxy todas las peticiones pueden llegar con la misma IP. Un bloqueo por IP dejaría sin acceso a todos los usuarios a la vez. La contrapartida es que alguien podría bloquear la cuenta de otro adivinando su nombre de usuario, y que no se limita a quien prueba muchos usuarios distintos desde una misma IP. Se acepta para el alcance del proyecto (pocos usuarios, una explotación). Axes avisa de esto con `axes.W006`, que se silencia a propósito en `SILENCED_SYSTEM_CHECKS`. **Revisar al desplegar en un servidor propio.**
 
 ### Por qué django-axes y no una implementación propia
 
