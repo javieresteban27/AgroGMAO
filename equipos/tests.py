@@ -1,11 +1,17 @@
 from django.test import TestCase
 from django.db import IntegrityError
 from django.db.models import ProtectedError
+from django.urls import reverse
 from django.core.exceptions import ValidationError
+
+from django.contrib.auth.models import Group
 
 from .models import TipoEquipo, Equipo
 
 from datetime import date
+
+from cuentas.models import Usuario
+from cuentas.permisos import GERENTE, MECANICO
 
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
@@ -90,3 +96,25 @@ class EquipoTests(TestCase):
     def test_todo_equipo_necesita_una_familia(self):
         with self.assertRaises(IntegrityError):
             Equipo.objects.create(denominacion="A")
+
+class ListaDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_superuser(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+
+    def test_la_lista_muestra_cuantos_equipos_tiene_cada_familia(self):
+        Equipo.objects.create(denominacion="A", familia=self.familia)
+        respuesta = self.client.get(reverse("familias"))
+        cuentas = {f.nombre: f.num_equipos for f in respuesta.context["familias"]}
+        self.assertEqual(cuentas["Tractor"], 1)
+        self.assertEqual(cuentas["Remolque"], 0)
+
+    def test_quien_no_es_gerente_no_ve_la_lista(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(reverse("familias")).status_code, 403)
