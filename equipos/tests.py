@@ -9,20 +9,28 @@ from datetime import date
 
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
-        familia = TipoEquipo.objects.create(nombre="Tractor")
+        familia = TipoEquipo.objects.create(nombre="Retroexcavadora")
         self.assertTrue(familia.activa)
 
     def test_nombre_unico(self):
-        TipoEquipo.objects.create(nombre="Tractor")
+        # "Tractor" ya viene precargada por la migración 0002
         with self.assertRaises(IntegrityError):
             TipoEquipo.objects.create(nombre="Tractor")
 
     def test_texto_es_el_nombre(self):
         self.assertEqual(str(TipoEquipo(nombre="Cosechadora")), "Cosechadora")
 
+class FamiliasPrecargadasTests(TestCase):
+    def test_hay_familias_precargadas(self):
+        nombres = set(TipoEquipo.objects.values_list("nombre", flat=True))
+        self.assertLessEqual(
+            {"Tractor", "Cosechadora", "Apero de labranza"},
+            nombres,
+        )
+
 class EquipoTests(TestCase):
     def setUp(self):
-        self.familia = TipoEquipo.objects.create(nombre="Tractor")
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
 
     def test_nace_activo(self):
         equipo = Equipo.objects.create(
@@ -78,3 +86,7 @@ class EquipoTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             equipo.full_clean()
+
+    def test_todo_equipo_necesita_una_familia(self):
+        with self.assertRaises(IntegrityError):
+            Equipo.objects.create(denominacion="A")
