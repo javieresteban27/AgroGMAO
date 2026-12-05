@@ -1,9 +1,12 @@
 from django.db.models import Count
-from django.views.generic import ListView
+from django.views.generic import ListView, CreateView
+from django.contrib import messages
+from django.urls import reverse_lazy
 
 from cuentas.permisos import GERENTE, PerfilRequeridoMixin
 
 from .models import TipoEquipo
+from .forms import TipoEquipoForm
 
 class FamiliaLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -14,3 +17,14 @@ class FamiliaLista(PerfilRequeridoMixin, ListView):
         return TipoEquipo.objects.annotate(num_equipos=Count("equipos")).order_by(
             "-activa", "nombre"
         )
+
+class FamiliaAlta(PerfilRequeridoMixin, CreateView):
+    perfiles = (GERENTE,)
+    form_class = TipoEquipoForm
+    template_name = "equipos/familia_form.html"
+    success_url = reverse_lazy("familias")
+
+    def form_valid(self, form):
+        form.instance.creado_por = self.request.user
+        messages.success(self.request, "Familia creada.")
+        return super().form_valid(form)

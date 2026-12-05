@@ -118,3 +118,33 @@ class ListaDeFamiliasTests(TestCase):
         mecanico.groups.add(Group.objects.get(name=MECANICO))
         self.client.force_login(mecanico)
         self.assertEqual(self.client.get(reverse("familias")).status_code, 403)
+
+class AltaDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+
+    def test_el_gerente_anade_una_familia(self):
+        respuesta = self.client.post(
+            reverse("familia_alta"), {"nombre": "Retroexcavadora", "activa": "on"}
+        )
+        self.assertRedirects(respuesta, reverse("familias"))
+        nueva = TipoEquipo.objects.get(nombre="Retroexcavadora")
+        self.assertTrue(nueva.activa)
+        self.assertEqual(nueva.creado_por, self.gerente)
+
+    def test_no_se_repite_el_nombre_aunque_cambien_las_mayusculas(self):
+        respuesta = self.client.post(
+            reverse("familia_alta"), {"nombre": "TRACTOR", "activa": "on"}
+        )
+        self.assertContains(respuesta, "Ya existe una familia con ese nombre.")
+        self.assertEqual(TipoEquipo.objects.filter(nombre__iexact="tractor").count(), 1)
+
+    def test_quien_no_es_gerente_no_puede_dar_de_alta(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(reverse("familia_alta")).status_code, 403)
