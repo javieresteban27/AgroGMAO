@@ -1,5 +1,5 @@
 from django.db.models import Count
-from django.views.generic import ListView, CreateView
+from django.views.generic import ListView, CreateView, UpdateView
 from django.contrib import messages
 from django.urls import reverse_lazy
 
@@ -27,4 +27,15 @@ class FamiliaAlta(PerfilRequeridoMixin, CreateView):
     def form_valid(self, form):
         form.instance.creado_por = self.request.user
         messages.success(self.request, "Familia creada.")
+        return super().form_valid(form)
+
+class FamiliaEdicion(PerfilRequeridoMixin, UpdateView):
+    perfiles = (GERENTE,)
+    model = TipoEquipo
+    form_class = TipoEquipoForm
+    template_name = "equipos/familia_form.html"
+    success_url = reverse_lazy("familias")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Cambios guardados.")
         return super().form_valid(form)

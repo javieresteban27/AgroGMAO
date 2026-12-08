@@ -148,3 +148,35 @@ class AltaDeFamiliasTests(TestCase):
         mecanico.groups.add(Group.objects.get(name=MECANICO))
         self.client.force_login(mecanico)
         self.assertEqual(self.client.get(reverse("familia_alta")).status_code, 403)
+
+class EdicionDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.url = reverse("familia_edicion", args=[self.familia.pk])
+
+    def test_el_gerente_cambia_el_nombre(self):
+        respuesta = self.client.post(self.url, {"nombre": "Tractores", "activa": "on"})
+        self.assertRedirects(respuesta, reverse("familias"))
+        self.familia.refresh_from_db()
+        self.assertEqual(self.familia.nombre, "Tractores")
+
+    def test_una_familia_con_equipos_se_desactiva_y_los_conserva(self):
+        equipo = Equipo.objects.create(denominacion="A", familia=self.familia)
+        # Una casilla sin marcar no se envía en el formulario
+        respuesta = self.client.post(self.url, {"nombre": "Tractor"})
+        self.assertRedirects(respuesta, reverse("familias"))
+        self.familia.refresh_from_db()
+        equipo.refresh_from_db()
+        self.assertFalse(self.familia.activa)
+        self.assertEqual(equipo.familia, self.familia)
+
+    def test_quien_no_es_gerente_no_puede_editar(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
