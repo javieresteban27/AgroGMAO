@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n perfiles %}
 
 {% block titulo %}{{ equipo.denominacion }} · AgroGMAO{% endblock %}
 
@@ -21,5 +21,8 @@
         <dt class="col-sm-4">{% translate "Obvservaciones" %}</dt>
         <dd class="col-sm-8">{{ equipo.observaciones|default:"-"|linebreaksbr }}</dd>
     </d1>
-    <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Volver a equipos" %}</a>
+    {% if user|con_perfil:"Gerente" %}
+        <a href="{% url 'equipo_edicion' equipo.pk %}" class="btn btn-primary btn-lg">{% translate "Editar" %}</a>
+        <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Volver a equipos" %}</a>
+    {% endif %}
 {% endblock %}

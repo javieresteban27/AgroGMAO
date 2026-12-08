@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block titulo %}{% translate "Nuevo equipo" %} · AgroGMAO{% endblock %}
+{% block titulo %}{% if object %}{% translate "Editar equipo" %}{% else %}{% translate "Nuevo equipo" %}{% endif %} · AgroGMAO{% endblock %}
 
 {% block contenido %}
     <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-6">
-            <h1 class="h3 mb-3">{% translate "Nuevo equipo" %}</h1>
+            <h1 class="h3 mb-3">{% if object %}{% translate "Editar equipo" %}{% else %}{% translate "Nuevo equipo" %}{% endif %}</h1>
             <form method="post">
                 {% csrf_token %}
                 {% for campo in form %}
@@ -20,7 +20,7 @@
                 {% endfor %}
                 <div class="d-grid gap-2 d-sm-flex">
                     <button type="submit" class="btn btn-primary btn-lg">{% translate "Guardar" %}</button>
-                    <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Cancelar" %}</a>
+                    <a href="{% if object %}{% url 'equipo_ficha' object.pk %}{% else %}{% url 'equipos' %}{% endif %}" class="btn btn-outline-secondary btn-lg">{% translate "Cancelar" %}</a>
                 </div>
             </form>
         </div>

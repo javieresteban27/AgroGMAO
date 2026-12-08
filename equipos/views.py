@@ -1,7 +1,7 @@
 from django.db.models import Count
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib import messages
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy, reverse
 
 from cuentas.permisos import GERENTE, PERFILES, PerfilRequeridoMixin
 
@@ -64,3 +64,16 @@ class EquipoFicha(PerfilRequeridoMixin, DetailView):
     queryset = Equipo.objects.select_related("familia")
     template_name = "equipos/equipo_ficha.html"
     context_object_name = "equipo"
+
+class EquipoEdicion(PerfilRequeridoMixin, UpdateView):
+    perfiles = (GERENTE,)
+    model = Equipo
+    form_class = EquipoForm
+    template_name = "equipos/equipo_form.html"
+
+    def form_valid(self, form):
+        messages.success(self.request, "Cambios guardados.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("equipo_ficha", args=[self.object.pk])

@@ -302,3 +302,42 @@ class FichaDeEquipoTests(TestCase):
         self.entrar_como(MECANICO)
         respuesta = self.client.get(reverse("equipo_ficha", args=[9999]))
         self.assertEqual(respuesta.status_code, 404)
+
+class EdicionDeEquiposTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=self.familia, numero_serie="X1"
+        )
+        self.url = reverse("equipo_edicion", args=[self.equipo.pk])
+        self.ficha = reverse("equipo_ficha", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def datos(self):
+        return {
+            "denominacion": "Tractor de la viña",
+            "familia": self.familia.pk,
+            "numero_serie": "X1",
+        }
+
+    def test_el_gerente_edita_conservando_su_numero_de_serie(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.post(self.url, self.datos())
+        self.assertRedirects(respuesta, self.ficha)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.denominacion, "Tractor de la viña")
+
+    def test_quien_no_es_gerente_no_puede_editar(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.post(self.url, self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.denominacion, "Tractor grande")
+
+    def test_solo_el_gerente_ve_el_boton_de_editar(self):
+        self.entrar_como(MECANICO)
+        self.assertNotContains(self.client.get(self.ficha), self.url)
