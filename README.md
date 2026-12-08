@@ -27,6 +27,7 @@ En desarrollo el hito H1 (base).
 - Interfaz adaptada a móvil y ordenador.
 - Cambio de contraseña propia, restablecimiento por el gerente y cambio obligatorio de las temporales.
 - Gestión de familias de equipos por el gerente, con familias precargadas.
+- Alta, ficha y edición de equipos por el gerente, con observaciones editables por el mecánico.
 
 **Previsto**
 
@@ -112,6 +113,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Gestión de usuarios](docs/gestion-de-usuarios.md)
 - [Contraseñas](docs/contrasenas.md)
 - [Familias de equipos](docs/familias-de-equipos.md)
+- [Equipos](docs/equipos.md)
 
 ## Gestión del proyecto
 
