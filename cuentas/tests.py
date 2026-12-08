@@ -241,6 +241,7 @@ urlpatterns = [
     path("", include("core.urls")),
     path("cuentas/", include("cuentas.urls")),
     path("costes/", vista_de_costes, name="costes"),
+    path("equipos/", include("equipos.urls")),
 ]
 
 @override_settings(ROOT_URLCONF=__name__)

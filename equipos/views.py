@@ -3,9 +3,9 @@ from django.views.generic import ListView, CreateView, UpdateView
 from django.contrib import messages
 from django.urls import reverse_lazy
 
-from cuentas.permisos import GERENTE, PerfilRequeridoMixin
+from cuentas.permisos import GERENTE, PERFILES, PerfilRequeridoMixin
 
-from .models import TipoEquipo
+from .models import TipoEquipo, Equipo
 from .forms import TipoEquipoForm
 
 class FamiliaLista(PerfilRequeridoMixin, ListView):
@@ -39,3 +39,11 @@ class FamiliaEdicion(PerfilRequeridoMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, "Cambios guardados.")
         return super().form_valid(form)
+
+class EquipoLista(PerfilRequeridoMixin, ListView):
+    perfiles = PERFILES
+    template_name = "equipos/equipo_lista.html"
+    context_object_name = "equipos"
+
+    def get_queryset(self):
+        return Equipo.objects.select_related("familia")

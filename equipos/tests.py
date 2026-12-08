@@ -12,7 +12,7 @@ from .forms import EquipoForm
 from datetime import date
 
 from cuentas.models import Usuario
-from cuentas.permisos import GERENTE, MECANICO
+from cuentas.permisos import GERENTE, MECANICO, PERFILES
 
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
@@ -214,3 +214,24 @@ class FormularioDeEquipoTests(TestCase):
         self.familia.save()
         self.assertNotIn(self.familia, EquipoForm().fields["familia"].queryset)
         self.assertIn(self.familia, EquipoForm(instance=equipo).fields["familia"].queryset)
+
+class ListaDeEquiposTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        Equipo.objects.create(denominacion="Tractor grande", familia=familia)
+
+    def test_los_tres_perfiles_ven_el_inventario(self):
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                usuario = Usuario.objects.create_user(
+                    username=f"u-{perfil}", password="Clave-123"
+                )
+                usuario.groups.add(Group.objects.get(name=perfil))
+                self.client.force_login(usuario)
+                respuesta = self.client.get(reverse("equipos"))
+                self.assertContains(respuesta, "Tractor grande")
+
+    def test_sin_perfil_no_se_ve_el_inventario(self):
+        usuario = Usuario.objects.create_user(username="nadie", password="Clave-123")
+        self.client.force_login(usuario)
+        self.assertEqual(self.client.get(reverse("equipos")).status_code, 403)
