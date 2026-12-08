@@ -6,7 +6,7 @@ from django.urls import reverse_lazy
 from cuentas.permisos import GERENTE, PERFILES, PerfilRequeridoMixin
 
 from .models import TipoEquipo, Equipo
-from .forms import TipoEquipoForm
+from .forms import TipoEquipoForm, EquipoForm
 
 class FamiliaLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -47,3 +47,14 @@ class EquipoLista(PerfilRequeridoMixin, ListView):
 
     def get_queryset(self):
         return Equipo.objects.select_related("familia")
+
+class EquipoAlta(PerfilRequeridoMixin, CreateView):
+    perfiles = (GERENTE,)
+    form_class = EquipoForm
+    template_name = "equipos/equipo_form.html"
+    success_url = reverse_lazy("equipos")
+
+    def form_valid(self, form):
+        form.instance.creado_por = self.request.user
+        messages.success(self.request, "Equipo creado.")
+        return super().form_valid(form)

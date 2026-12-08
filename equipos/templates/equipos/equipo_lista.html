@@ -1,10 +1,15 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n perfiles %}
 
 {% block titulo %}{% translate "Equipos" %} · AgroGMAO{% endblock %}
 
 {% block contenido %}
-    <h1 class="h3 mb-3">{% translate "Equipos" %}</h1>
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">{% translate "Equipos" %}</h1>
+        {% if user|con_perfil:"Gerente" %}
+            <a href="{% url 'equipo_alta' %}" class="btn btn-primary btn-lg">{% translate "Nuevo equipo" %}</a>
+        {% endif %}
+    </div>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>

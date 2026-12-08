@@ -235,3 +235,40 @@ class ListaDeEquiposTests(TestCase):
         usuario = Usuario.objects.create_user(username="nadie", password="Clave-123")
         self.client.force_login(usuario)
         self.assertEqual(self.client.get(reverse("equipos")).status_code, 403)
+
+class AltaDeEquiposTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Apero de labranza")
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+        return usuario
+
+    def datos(self):
+        return {"denominacion": "Arado de cuatro vertederas", "familia": self.familia.pk}
+
+    def test_el_gerente_da_de_alta_y_aparece_en_el_inventario(self):
+        gerente = self.entrar_como(GERENTE)
+        respuesta = self.client.post(reverse("equipo_alta"), self.datos(), follow=True)
+        self.assertRedirects(respuesta, reverse("equipos"))
+        self.assertContains(respuesta, "Arado de cuatro vertederas")
+        self.assertEqual(Equipo.objects.get().creado_por, gerente)
+
+    def test_quien_no_es_gerente_no_puede_dar_de_alta(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.post(reverse("equipo_alta"), self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Equipo.objects.exists())
+
+    def test_el_navegador_puede_validar_los_obligatorios(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.get(reverse("equipo_alta"))
+        self.assertContains(respuesta, "required")
+        self.assertNotContains(respuesta, "novalidate")
+
+    def test_solo_el_gerente_ve_el_boton_de_alta(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.get(reverse("equipos"))
+        self.assertNotContains(respuesta, reverse("equipo_alta"))
