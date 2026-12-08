@@ -1,0 +1,41 @@
+from django.db.models import Count
+from django.views.generic import ListView, CreateView, UpdateView
+from django.contrib import messages
+from django.urls import reverse_lazy
+
+from cuentas.permisos import GERENTE, PerfilRequeridoMixin
+
+from .models import TipoEquipo
+from .forms import TipoEquipoForm
+
+class FamiliaLista(PerfilRequeridoMixin, ListView):
+    perfiles = (GERENTE,)
+    template_name = "equipos/familia_lista.html"
+    context_object_name = "familias"
+
+    def get_queryset(self):
+        return TipoEquipo.objects.annotate(num_equipos=Count("equipos")).order_by(
+            "-activa", "nombre"
+        )
+
+class FamiliaAlta(PerfilRequeridoMixin, CreateView):
+    perfiles = (GERENTE,)
+    form_class = TipoEquipoForm
+    template_name = "equipos/familia_form.html"
+    success_url = reverse_lazy("familias")
+
+    def form_valid(self, form):
+        form.instance.creado_por = self.request.user
+        messages.success(self.request, "Familia creada.")
+        return super().form_valid(form)
+
+class FamiliaEdicion(PerfilRequeridoMixin, UpdateView):
+    perfiles = (GERENTE,)
+    model = TipoEquipo
+    form_class = TipoEquipoForm
+    template_name = "equipos/familia_form.html"
+    success_url = reverse_lazy("familias")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Cambios guardados.")
+        return super().form_valid(form)

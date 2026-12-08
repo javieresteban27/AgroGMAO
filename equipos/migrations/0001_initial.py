@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
                 ('fecha_adquisicion', models.DateField(blank=True, null=True)),
                 ('estado', models.CharField(choices=[('activo', 'Activo'), ('en_taller', 'En taller'), ('baja', 'De baja')], default='activo', max_length=15)),
                 ('fecha_baja', models.DateField(blank=True, null=True)),
-                ('observacoines', models.TextField(blank=True)),
+                ('observaciones', models.TextField(blank=True)),
                 ('creado_por', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('familia', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='equipos', to='equipos.tipoequipo')),
             ],

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% if object %}{% translate "Editar familia" %}{% else %}{% translate "Nueva familia" %}{% endif %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="h3 mb-3">{% if object %}{% translate "Editar familia" %}{% else %}{% translate "Nueva familia" %}{% endif %}</h1>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+                    {{ form.nombre }}
+                    {% for error in form.nombre.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="form-check mb-3">
+                    {{ form.activa }}
+                    <label class="form-check-label" for="{{ form.activa.id_for_label }}">{{ form.activa.label }}</label>
+                </div>
+                <div class="d-grid gap-2 d-sm-flex">
+                    <button type="submit" class="btn btn-primary btn-lg">{% translate "Guardar" %}</button>
+                    <a href="{% url 'familias' %}" class="btn btn-outline-secondary btn-lg">{% translate "Cancelar" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

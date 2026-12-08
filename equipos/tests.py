@@ -1,28 +1,42 @@
 from django.test import TestCase
 from django.db import IntegrityError
 from django.db.models import ProtectedError
+from django.urls import reverse
 from django.core.exceptions import ValidationError
+
+from django.contrib.auth.models import Group
 
 from .models import TipoEquipo, Equipo
 
 from datetime import date
 
+from cuentas.models import Usuario
+from cuentas.permisos import GERENTE, MECANICO
+
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
-        familia = TipoEquipo.objects.create(nombre="Tractor")
+        familia = TipoEquipo.objects.create(nombre="Retroexcavadora")
         self.assertTrue(familia.activa)
 
     def test_nombre_unico(self):
-        TipoEquipo.objects.create(nombre="Tractor")
+        # "Tractor" ya viene precargada por la migración 0002
         with self.assertRaises(IntegrityError):
             TipoEquipo.objects.create(nombre="Tractor")
 
     def test_texto_es_el_nombre(self):
         self.assertEqual(str(TipoEquipo(nombre="Cosechadora")), "Cosechadora")
 
+class FamiliasPrecargadasTests(TestCase):
+    def test_hay_familias_precargadas(self):
+        nombres = set(TipoEquipo.objects.values_list("nombre", flat=True))
+        self.assertLessEqual(
+            {"Tractor", "Cosechadora", "Apero de labranza"},
+            nombres,
+        )
+
 class EquipoTests(TestCase):
     def setUp(self):
-        self.familia = TipoEquipo.objects.create(nombre="Tractor")
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
 
     def test_nace_activo(self):
         equipo = Equipo.objects.create(
@@ -78,3 +92,91 @@ class EquipoTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             equipo.full_clean()
+
+    def test_todo_equipo_necesita_una_familia(self):
+        with self.assertRaises(IntegrityError):
+            Equipo.objects.create(denominacion="A")
+
+class ListaDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_superuser(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+
+    def test_la_lista_muestra_cuantos_equipos_tiene_cada_familia(self):
+        Equipo.objects.create(denominacion="A", familia=self.familia)
+        respuesta = self.client.get(reverse("familias"))
+        cuentas = {f.nombre: f.num_equipos for f in respuesta.context["familias"]}
+        self.assertEqual(cuentas["Tractor"], 1)
+        self.assertEqual(cuentas["Remolque"], 0)
+
+    def test_quien_no_es_gerente_no_ve_la_lista(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(reverse("familias")).status_code, 403)
+
+class AltaDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+
+    def test_el_gerente_anade_una_familia(self):
+        respuesta = self.client.post(
+            reverse("familia_alta"), {"nombre": "Retroexcavadora", "activa": "on"}
+        )
+        self.assertRedirects(respuesta, reverse("familias"))
+        nueva = TipoEquipo.objects.get(nombre="Retroexcavadora")
+        self.assertTrue(nueva.activa)
+        self.assertEqual(nueva.creado_por, self.gerente)
+
+    def test_no_se_repite_el_nombre_aunque_cambien_las_mayusculas(self):
+        respuesta = self.client.post(
+            reverse("familia_alta"), {"nombre": "TRACTOR", "activa": "on"}
+        )
+        self.assertContains(respuesta, "Ya existe una familia con ese nombre.")
+        self.assertEqual(TipoEquipo.objects.filter(nombre__iexact="tractor").count(), 1)
+
+    def test_quien_no_es_gerente_no_puede_dar_de_alta(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(reverse("familia_alta")).status_code, 403)
+
+class EdicionDeFamiliasTests(TestCase):
+    def setUp(self):
+        self.gerente = Usuario.objects.create_user(
+            username="ana", password="Clave-123"
+        )
+        self.gerente.groups.add(Group.objects.get(name=GERENTE))
+        self.client.force_login(self.gerente)
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.url = reverse("familia_edicion", args=[self.familia.pk])
+
+    def test_el_gerente_cambia_el_nombre(self):
+        respuesta = self.client.post(self.url, {"nombre": "Tractores", "activa": "on"})
+        self.assertRedirects(respuesta, reverse("familias"))
+        self.familia.refresh_from_db()
+        self.assertEqual(self.familia.nombre, "Tractores")
+
+    def test_una_familia_con_equipos_se_desactiva_y_los_conserva(self):
+        equipo = Equipo.objects.create(denominacion="A", familia=self.familia)
+        # Una casilla sin marcar no se envía en el formulario
+        respuesta = self.client.post(self.url, {"nombre": "Tractor"})
+        self.assertRedirects(respuesta, reverse("familias"))
+        self.familia.refresh_from_db()
+        equipo.refresh_from_db()
+        self.assertFalse(self.familia.activa)
+        self.assertEqual(equipo.familia, self.familia)
+
+    def test_quien_no_es_gerente_no_puede_editar(self):
+        mecanico = Usuario.objects.create_user(username="luis", password="Clave-123")
+        mecanico.groups.add(Group.objects.get(name=MECANICO))
+        self.client.force_login(mecanico)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
