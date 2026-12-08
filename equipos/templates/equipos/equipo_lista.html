@@ -22,7 +22,7 @@
             <tbody>
                 {% for equipo in equipos %}
                     <tr>
-                        <td>{{ equipo.denominacion }}</td>
+                        <td><a href="{% url 'equipo_ficha' equipo.pk %}" class="btn btn-link px-0">{{ equipo.denominacion }}</a></td>
                         <td>{{ equipo.familia }}</td>
                         <td>{{ equipo.get_estado_display }}</td>
                     </tr>

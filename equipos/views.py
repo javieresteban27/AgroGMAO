@@ -1,5 +1,5 @@
 from django.db.models import Count
-from django.views.generic import ListView, CreateView, UpdateView
+from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib import messages
 from django.urls import reverse_lazy
 
@@ -58,3 +58,9 @@ class EquipoAlta(PerfilRequeridoMixin, CreateView):
         form.instance.creado_por = self.request.user
         messages.success(self.request, "Equipo creado.")
         return super().form_valid(form)
+
+class EquipoFicha(PerfilRequeridoMixin, DetailView):
+    perfiles = PERFILES
+    queryset = Equipo.objects.select_related("familia")
+    template_name = "equipos/equipo_ficha.html"
+    context_object_name = "equipo"

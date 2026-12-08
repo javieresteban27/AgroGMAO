@@ -272,3 +272,33 @@ class AltaDeEquiposTests(TestCase):
         self.entrar_como(MECANICO)
         respuesta = self.client.get(reverse("equipos"))
         self.assertNotContains(respuesta, reverse("equipo_alta"))
+
+class FichaDeEquipoTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=familia, marca="John Deere"
+        )
+        self.url = reverse("equipo_ficha", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(
+            username=f"u-{perfil}", password="Clave-123"
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_los_tres_perfiles_ven_la_ficha(self):
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                self.assertContains(self.client.get(self.url), "John Deere")
+
+    def test_el_listado_enlaza_con_la_ficha(self):
+        self.entrar_como(MECANICO)
+        self.assertContains(self.client.get(reverse("equipos")), self.url)
+
+    def test_un_equipo_que_no_existe_da_404(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.get(reverse("equipo_ficha", args=[9999]))
+        self.assertEqual(respuesta.status_code, 404)

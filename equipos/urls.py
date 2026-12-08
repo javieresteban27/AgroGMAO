@@ -8,4 +8,5 @@ urlpatterns = [
     path("familias/<int:pk>/editar/", views.FamiliaEdicion.as_view(), name="familia_edicion"),
     path("", views.EquipoLista.as_view(), name="equipos"),
     path("nuevo/", views.EquipoAlta.as_view(), name="equipo_alta"),
+    path("<int:pk>/", views.EquipoFicha.as_view(), name="equipo_ficha"),
 ]
