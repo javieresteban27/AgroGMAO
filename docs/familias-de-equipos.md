@@ -19,7 +19,3 @@ Las crea la migración `equipos/migrations/0002_familias_precargadas.py`: apero 
 Los elementos de engrase no son una familia de equipos, así que no se precargan.
 
 Son provisionales hasta contrastarlas en la entrevista familiar. Si cambian, se añaden o se desactivan desde la propia pantalla.
-
-## Pendiente
-
-Al hacer el alta de equipos (EQ-01), ofrecer solo las familias activas.

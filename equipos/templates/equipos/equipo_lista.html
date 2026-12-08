@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n perfiles %}
+
+{% block titulo %}{% translate "Equipos" %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">{% translate "Equipos" %}</h1>
+        {% if user|con_perfil:"Gerente" %}
+            <a href="{% url 'equipo_alta' %}" class="btn btn-primary btn-lg">{% translate "Nuevo equipo" %}</a>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>{% translate "Denominación" %}</th>
+                    <th>{% translate "Familia" %}</th>
+                    <th>{% translate "Estado" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for equipo in equipos %}
+                    <tr>
+                        <td><a href="{% url 'equipo_ficha' equipo.pk %}" class="btn btn-link px-0">{{ equipo.denominacion }}</a></td>
+                        <td>{{ equipo.familia }}</td>
+                        <td>{{ equipo.get_estado_display }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3">{% translate "Todavía no hay equipos." %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n perfiles %}
+
+{% block titulo %}{{ equipo.denominacion }} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <h1 class="h3 mb-3">{{ equipo.denominacion }}</h1>
+    <d1 class="row">
+        <dt class="col-sm-4">{% translate "Familia" %}</dt>
+        <dd class="col-sm-8">{{ equipo.familia }}</dd>
+        <dt class="col-sm-4">{% translate "Estado" %}</dt>
+        <dd class="col-sm-8">{{ equipo.get_estado_display }}</dd>
+        <dt class="col-sm-4">{% translate "Marca" %}</dt>
+        <dd class="col-sm-8">{{ equipo.marca|default:"-" }}</dd>
+        <dt class="col-sm-4">{% translate "Modelo" %}</dt>
+        <dd class="col-sm-8">{{ equipo.modelo|default:"-" }}</dd>
+        <dt class="col-sm-4">{% translate "Número de serie" %}</dt>
+        <dd class="col-sm-8">{{ equipo.numero_serie|default:"-" }}</dd>
+        <dt class="col-sm-4">{% translate "Fecha de adquisición" %}</dt>
+        <dd class="col-sm-8">{{ equipo.fecha_adquisicion|default:"-" }}</dd>
+        <dt class="col-sm-4">{% translate "Observaciones" %}</dt>
+        <dd class="col-sm-8">{{ equipo.observaciones|default:"-"|linebreaksbr }}</dd>
+    </d1>
+    {% if user|con_perfil:"Mecánico,Gerente" %}
+        <a href="{% url 'equipo_observaciones' equipo.pk %}" class="btn btn-outline-primary btn-lg">{% translate "Editar observaciones" %}</a>
+    {% endif %}
+    {% if user|con_perfil:"Gerente" %}
+        <a href="{% url 'equipo_edicion' equipo.pk %}" class="btn btn-primary btn-lg">{% translate "Editar" %}</a>
+        <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Volver a equipos" %}</a>
+    {% endif %}
+{% endblock %}

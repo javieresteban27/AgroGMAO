@@ -7,11 +7,12 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.models import Group
 
 from .models import TipoEquipo, Equipo
+from .forms import EquipoForm
 
 from datetime import date
 
 from cuentas.models import Usuario
-from cuentas.permisos import GERENTE, MECANICO
+from cuentas.permisos import GERENTE, MECANICO, OPERARIO, PERFILES
 
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
@@ -180,3 +181,192 @@ class EdicionDeFamiliasTests(TestCase):
         mecanico.groups.add(Group.objects.get(name=MECANICO))
         self.client.force_login(mecanico)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+class FormularioDeEquipoTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+
+    def datos(self, **cambios):
+        datos = {"denominacion": "Tractor grande", "familia": self.familia.pk}
+        datos.update(cambios)
+        return datos
+
+    def test_exige_denominacion_y_familia(self):
+        formulario = EquipoForm({})
+        self.assertIn("denominacion", formulario.errors)
+        self.assertIn("familia", formulario.errors)
+
+    def test_sin_numero_de_serie_se_guarda_como_nulo(self):
+        formulario = EquipoForm(self.datos(numero_serie=""))
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        self.assertIsNone(formulario.save().numero_serie)
+
+    def test_rechaza_un_numero_de_serie_repetido(self):
+        Equipo.objects.create(
+            denominacion="A", familia=self.familia, numero_serie="X1"
+        )
+        formulario = EquipoForm(self.datos(numero_serie="X1"))
+        self.assertIn("numero_serie", formulario.errors)
+
+    def test_ofrece_las_familias_activas_y_la_que_ya_tiene(self):
+        equipo = Equipo.objects.create(denominacion="A", familia=self.familia)
+        self.familia.activa = False
+        self.familia.save()
+        self.assertNotIn(self.familia, EquipoForm().fields["familia"].queryset)
+        self.assertIn(self.familia, EquipoForm(instance=equipo).fields["familia"].queryset)
+
+class ListaDeEquiposTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        Equipo.objects.create(denominacion="Tractor grande", familia=familia)
+
+    def test_los_tres_perfiles_ven_el_inventario(self):
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                usuario = Usuario.objects.create_user(
+                    username=f"u-{perfil}", password="Clave-123"
+                )
+                usuario.groups.add(Group.objects.get(name=perfil))
+                self.client.force_login(usuario)
+                respuesta = self.client.get(reverse("equipos"))
+                self.assertContains(respuesta, "Tractor grande")
+
+    def test_sin_perfil_no_se_ve_el_inventario(self):
+        usuario = Usuario.objects.create_user(username="nadie", password="Clave-123")
+        self.client.force_login(usuario)
+        self.assertEqual(self.client.get(reverse("equipos")).status_code, 403)
+
+class AltaDeEquiposTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Apero de labranza")
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+        return usuario
+
+    def datos(self):
+        return {"denominacion": "Arado de cuatro vertederas", "familia": self.familia.pk}
+
+    def test_el_gerente_da_de_alta_y_aparece_en_el_inventario(self):
+        gerente = self.entrar_como(GERENTE)
+        respuesta = self.client.post(reverse("equipo_alta"), self.datos(), follow=True)
+        self.assertRedirects(respuesta, reverse("equipos"))
+        self.assertContains(respuesta, "Arado de cuatro vertederas")
+        self.assertEqual(Equipo.objects.get().creado_por, gerente)
+
+    def test_quien_no_es_gerente_no_puede_dar_de_alta(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.post(reverse("equipo_alta"), self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Equipo.objects.exists())
+
+    def test_el_navegador_puede_validar_los_obligatorios(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.get(reverse("equipo_alta"))
+        self.assertContains(respuesta, "required")
+        self.assertNotContains(respuesta, "novalidate")
+
+    def test_solo_el_gerente_ve_el_boton_de_alta(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.get(reverse("equipos"))
+        self.assertNotContains(respuesta, reverse("equipo_alta"))
+
+class FichaDeEquipoTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=familia, marca="John Deere"
+        )
+        self.url = reverse("equipo_ficha", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(
+            username=f"u-{perfil}", password="Clave-123"
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_los_tres_perfiles_ven_la_ficha(self):
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                self.assertContains(self.client.get(self.url), "John Deere")
+
+    def test_el_listado_enlaza_con_la_ficha(self):
+        self.entrar_como(MECANICO)
+        self.assertContains(self.client.get(reverse("equipos")), self.url)
+
+    def test_un_equipo_que_no_existe_da_404(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.get(reverse("equipo_ficha", args=[9999]))
+        self.assertEqual(respuesta.status_code, 404)
+
+class EdicionDeEquiposTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=self.familia, numero_serie="X1"
+        )
+        self.url = reverse("equipo_edicion", args=[self.equipo.pk])
+        self.ficha = reverse("equipo_ficha", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def datos(self):
+        return {
+            "denominacion": "Tractor de la viña",
+            "familia": self.familia.pk,
+            "numero_serie": "X1",
+        }
+
+    def test_el_gerente_edita_conservando_su_numero_de_serie(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.post(self.url, self.datos())
+        self.assertRedirects(respuesta, self.ficha)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.denominacion, "Tractor de la viña")
+
+    def test_quien_no_es_gerente_no_puede_editar(self):
+        self.entrar_como(MECANICO)
+        respuesta = self.client.post(self.url, self.datos())
+        self.assertEqual(respuesta.status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.denominacion, "Tractor grande")
+
+    def test_solo_el_gerente_ve_el_boton_de_editar(self):
+        self.entrar_como(MECANICO)
+        self.assertNotContains(self.client.get(self.ficha), self.url)
+
+class ObservacionesDeEquipoTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=familia
+        )
+        self.url = reverse("equipo_observaciones", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_el_mecanico_solo_cambia_las_observaciones(self):
+        self.entrar_como(MECANICO)
+        self.client.post(
+            self.url, {"observaciones": "Usar el tapón del cajón 3", "denominación": "Otro"}
+        )
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.observaciones, "Usar el tapón del cajón 3")
+        self.assertEqual(self.equipo.denominacion, "Tractor grande")
+
+    def test_el_operario_no_puede_cambiarlas(self):
+        self.entrar_como(OPERARIO)
+        respuesta = self.client.post(self.url, {"observaciones": "Cambio"})
+        self.assertEqual(respuesta.status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.observaciones, "")
