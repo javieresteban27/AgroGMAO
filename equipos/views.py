@@ -3,10 +3,10 @@ from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
 
-from cuentas.permisos import GERENTE, PERFILES, PerfilRequeridoMixin
+from cuentas.permisos import GERENTE, MECANICO, PERFILES, PerfilRequeridoMixin
 
 from .models import TipoEquipo, Equipo
-from .forms import TipoEquipoForm, EquipoForm
+from .forms import TipoEquipoForm, EquipoForm, ObservacionesForm
 
 class FamiliaLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -73,6 +73,19 @@ class EquipoEdicion(PerfilRequeridoMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Cambios guardados.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("equipo_ficha", args=[self.object.pk])
+
+class EquipoObservaciones(PerfilRequeridoMixin, UpdateView):
+    perfiles = (MECANICO, GERENTE)
+    model = Equipo
+    form_class = ObservacionesForm
+    template_name = "equipos/observaciones_form.html"
+
+    def form_valid(self, form):
+        messages.success(self.request, "Observaciones guardadas.")
         return super().form_valid(form)
 
     def get_success_url(self):

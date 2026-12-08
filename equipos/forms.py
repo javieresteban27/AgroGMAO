@@ -58,3 +58,14 @@ class EquipoForm(forms.ModelForm):
                 campo.widget.attrs["class"] = "form-select form-select-lg"
             else:
                 campo.widget.attrs["class"] = "form-control form-control-lg"
+
+class ObservacionesForm(forms.ModelForm):
+    class Meta:
+        model = Equipo
+        fields = ["observaciones"]
+        labels = {"observaciones": "Observaciones"}
+        widgets = {
+            "observaciones": forms.Textarea(
+                attrs={"rows": 4, "class": "form-control form-control-lg"}
+            ),
+        }

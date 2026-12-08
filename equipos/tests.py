@@ -12,7 +12,7 @@ from .forms import EquipoForm
 from datetime import date
 
 from cuentas.models import Usuario
-from cuentas.permisos import GERENTE, MECANICO, PERFILES
+from cuentas.permisos import GERENTE, MECANICO, OPERARIO, PERFILES
 
 class TipoEquipoTests(TestCase):
     def test_nace_activa(self):
@@ -341,3 +341,32 @@ class EdicionDeEquiposTests(TestCase):
     def test_solo_el_gerente_ve_el_boton_de_editar(self):
         self.entrar_como(MECANICO)
         self.assertNotContains(self.client.get(self.ficha), self.url)
+
+class ObservacionesDeEquipoTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor grande", familia=familia
+        )
+        self.url = reverse("equipo_observaciones", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_el_mecanico_solo_cambia_las_observaciones(self):
+        self.entrar_como(MECANICO)
+        self.client.post(
+            self.url, {"observaciones": "Usar el tapón del cajón 3", "denominación": "Otro"}
+        )
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.observaciones, "Usar el tapón del cajón 3")
+        self.assertEqual(self.equipo.denominacion, "Tractor grande")
+
+    def test_el_operario_no_puede_cambiarlas(self):
+        self.entrar_como(OPERARIO)
+        respuesta = self.client.post(self.url, {"observaciones": "Cambio"})
+        self.assertEqual(respuesta.status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.observaciones, "")
