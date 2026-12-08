@@ -1,6 +1,7 @@
 from django import forms
+from django.db.models import Q
 
-from .models import TipoEquipo
+from .models import TipoEquipo, Equipo
 
 class TipoEquipoForm(forms.ModelForm):
     class Meta:
@@ -18,3 +19,42 @@ class TipoEquipoForm(forms.ModelForm):
         if repetidas.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Ya existe una familia con ese nombre.")
         return nombre
+
+class EquipoForm(forms.ModelForm):
+    class Meta:
+        model = Equipo
+        fields = [
+            "denominacion", "familia", "marca", "modelo", "numero_serie",
+            "fecha_adquisicion", "observaciones",
+        ]
+        labels = {
+            "denominacion": "Denominación",
+            "familia": "Familia",
+            "marca": "Marca",
+            "modelo": "Modelo",
+            "numero_serie": "Número de serie",
+            "fecha_adquisicion": "Fecha de adquisición",
+            "observaciones": "Observaciones",
+        }
+        widgets = {
+            "fecha_adquisicion": forms.DateInput(
+                attrs={"type": "date"}, format="%Y-%m-%d"
+            ),
+            "observaciones": forms.Textarea(attrs={"rows": 3}),
+        }
+        error_messages = {
+            "numero_serie": {"unique": "Ya existe un equipo con ese número de serie."},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Familias activas y, al editar, la que ya tenga el equipo
+        familias = Q(activa=True)
+        if self.instance.familia_id:
+            familias |= Q(pk=self.instance.familia_id)
+        self.fields["familia"].queryset = TipoEquipo.objects.filter(familias)
+        for nombre, campo in self.fields.items():
+            if nombre == "familia":
+                campo.widget.attrs["class"] = "form-select form-select-lg"
+            else:
+                campo.widget.attrs["class"] = "form-control form-control-lg"

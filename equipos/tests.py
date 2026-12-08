@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.models import Group
 
 from .models import TipoEquipo, Equipo
+from .forms import EquipoForm
 
 from datetime import date
 
@@ -180,3 +181,36 @@ class EdicionDeFamiliasTests(TestCase):
         mecanico.groups.add(Group.objects.get(name=MECANICO))
         self.client.force_login(mecanico)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+class FormularioDeEquipoTests(TestCase):
+    def setUp(self):
+        self.familia = TipoEquipo.objects.get(nombre="Tractor")
+
+    def datos(self, **cambios):
+        datos = {"denominacion": "Tractor grande", "familia": self.familia.pk}
+        datos.update(cambios)
+        return datos
+
+    def test_exige_denominacion_y_familia(self):
+        formulario = EquipoForm({})
+        self.assertIn("denominacion", formulario.errors)
+        self.assertIn("familia", formulario.errors)
+
+    def test_sin_numero_de_serie_se_guarda_como_nulo(self):
+        formulario = EquipoForm(self.datos(numero_serie=""))
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        self.assertIsNone(formulario.save().numero_serie)
+
+    def test_rechaza_un_numero_de_serie_repetido(self):
+        Equipo.objects.create(
+            denominacion="A", familia=self.familia, numero_serie="X1"
+        )
+        formulario = EquipoForm(self.datos(numero_serie="X1"))
+        self.assertIn("numero_serie", formulario.errors)
+
+    def test_ofrece_las_familias_activas_y_la_que_ya_tiene(self):
+        equipo = Equipo.objects.create(denominacion="A", familia=self.familia)
+        self.familia.activa = False
+        self.familia.save()
+        self.assertNotIn(self.familia, EquipoForm().fields["familia"].queryset)
+        self.assertIn(self.familia, EquipoForm(instance=equipo).fields["familia"].queryset)
