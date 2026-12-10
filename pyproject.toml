@@ -1,0 +1,12 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# E, W: PEP 8 · F: errores · I: orden de imports · N: nombres · B: fallos habituales
+select = ["E", "W", "F", "I", "N", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Líneas largas generadas por Django
+"config/settings.py" = ["E501"]
