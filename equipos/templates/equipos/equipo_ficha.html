@@ -5,7 +5,7 @@
 
 {% block contenido %}
     <h1 class="h3 mb-3">{{ equipo.denominacion }}</h1>
-    <d1 class="row">
+    <dl class="row">
         <dt class="col-sm-4">{% translate "Familia" %}</dt>
         <dd class="col-sm-8">{{ equipo.familia }}</dd>
         <dt class="col-sm-4">{% translate "Estado" %}</dt>
@@ -20,7 +20,7 @@
         <dd class="col-sm-8">{{ equipo.fecha_adquisicion|default:"-" }}</dd>
         <dt class="col-sm-4">{% translate "Observaciones" %}</dt>
         <dd class="col-sm-8">{{ equipo.observaciones|default:"-"|linebreaksbr }}</dd>
-    </d1>
+    </dl>
     {% if user|con_perfil:"Mecánico,Gerente" %}
         <a href="{% url 'equipo_observaciones' equipo.pk %}" class="btn btn-outline-primary btn-lg">{% translate "Editar observaciones" %}</a>
     {% endif %}
