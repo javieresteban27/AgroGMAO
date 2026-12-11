@@ -2,12 +2,13 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
-from django.test import TestCase
 from django.db.models import ProtectedError
+from django.test import TestCase
 
 from cuentas.models import Usuario
 
-from .models import Parametro, ClaseActividad
+from .models import ClaseActividad, Parametro
+
 
 class ParametroTests(TestCase):
     def test_se_guarda_y_se_recupera_por_clave(self):
@@ -18,6 +19,7 @@ class ParametroTests(TestCase):
     def test_texto_muestra_clave_y_valor(self):
         parametro = Parametro(clave="moneda", valor="EUR")
         self.assertEqual(str(parametro), "moneda = EUR")
+
 
 class ClaseActividadTests(TestCase):
     def test_nace_activa(self):
@@ -38,6 +40,7 @@ class ClaseActividadTests(TestCase):
         clase = ClaseActividad(nombre="Nocturnas", tarifa=Decimal("25.00"))
         self.assertEqual(str(clase), "Nocturnas (25.00 €/h)")
 
+
 class TrazabilidadTests(TestCase):
     def test_registra_fecha_de_creacion_y_de_modificacion(self):
         clase = ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("22.00"))
@@ -54,9 +57,7 @@ class TrazabilidadTests(TestCase):
         self.assertIsNone(clase.creado_por)
 
     def test_no_se_puede_borrar_un_usuario_con_registros(self):
-        usuario = Usuario.objects.create_user(
-            username="ana", password="clave-123"
-        )
+        usuario = Usuario.objects.create_user(username="ana", password="clave-123")
         ClaseActividad.objects.create(
             nombre="Taller", tarifa=Decimal("22.00"), creado_por=usuario
         )

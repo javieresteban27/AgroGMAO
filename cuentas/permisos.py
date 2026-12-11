@@ -7,6 +7,7 @@ MECANICO = "Mecánico"
 GERENTE = "Gerente"
 PERFILES = (OPERARIO, MECANICO, GERENTE)
 
+
 def tiene_perfil(usuario, *perfiles):
     """
     Dice si el usuario tiene alguno de los perfiles indicados.
@@ -19,6 +20,7 @@ def tiene_perfil(usuario, *perfiles):
     if usuario.is_superuser:
         return True
     return usuario.groups.filter(name__in=perfiles).exists()
+
 
 def perfil_requerido(*perfiles):
     """
@@ -35,6 +37,7 @@ def perfil_requerido(*perfiles):
         return envoltura
 
     return decorador
+
 
 class PerfilRequeridoMixin:
     """

@@ -21,10 +21,11 @@ Los permisos se comprueban **en el servidor, en cada vista**, no solo ocultando 
 ```python
 from cuentas.permisos import GERENTE, MECANICO, PerfilRequeridoMixin, perfil_requerido
 
+
 # Vista de función
 @perfil_requerido(GERENTE)
-def costes(request):
-    ...
+def costes(request): ...
+
 
 # Vista de clase
 class ListaDeOrdenes(PerfilRequeridoMixin, ListView):

@@ -1,21 +1,18 @@
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, AnonymousUser
-
-from django.test import TestCase, Client, override_settings, RequestFactory
-from django.urls import reverse, include, path
-from django.conf import settings
-
-from django.core.exceptions import PermissionDenied
-from django.views import View
-from django.http import HttpResponse
-
-from django.contrib.sessions.models import Session
-from django.utils import timezone
-
-from .forms import UsuarioAltaForm, UsuarioEdicionForm
-
 from datetime import timedelta
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser, Group
+from django.contrib.sessions.models import Session
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
+from django.test import Client, RequestFactory, TestCase, override_settings
+from django.urls import include, path, reverse
+from django.utils import timezone
+from django.views import View
+
+from .forms import UsuarioAltaForm, UsuarioEdicionForm
+from .models import Usuario
 from .permisos import (
     GERENTE,
     MECANICO,
@@ -25,23 +22,19 @@ from .permisos import (
     tiene_perfil,
 )
 
-from .models import Usuario
 
 class UsuarioTests(TestCase):
     def test_django_usa_nuestro_modelo_de_usuario(self):
         self.assertIs(get_user_model(), Usuario)
 
     def test_nace_activo(self):
-        usuario = Usuario.objects.create_user(
-            username="luis", password="clave-123"
-        )
+        usuario = Usuario.objects.create_user(username="luis", password="clave-123")
         self.assertTrue(usuario.is_active)
 
     def test_la_contrasena_no_es_temporal_por_defecto(self):
-        usuario = Usuario.objects.create_user(
-            username="luis", password="clave-123"
-        )
+        usuario = Usuario.objects.create_user(username="luis", password="clave-123")
         self.assertFalse(usuario.contrasena_temporal)
+
 
 class AutenticacionTests(TestCase):
     def setUp(self):
@@ -85,6 +78,7 @@ class AutenticacionTests(TestCase):
         self.assertTrue(errores_1)
         self.assertEqual(errores_1, errores_2)
 
+
 class BloqueoTests(TestCase):
     def setUp(self):
         Usuario.objects.create_user(username="luis", password="clave-123")
@@ -126,6 +120,7 @@ class BloqueoTests(TestCase):
         )
         self.assertContains(respuesta, "bloqueado", status_code=429)
 
+
 class SeguridadTests(TestCase):
     def setUp(self):
         self.usuario = Usuario.objects.create_user(
@@ -157,10 +152,12 @@ class SeguridadTests(TestCase):
         self.assertContains(respuesta, 'autocomplete="current-password"')
         self.assertContains(respuesta, "form-control-lg")
 
+
 class GruposDePerfilTests(TestCase):
     def test_los_tres_grupos_existen_tras_migrar(self):
         nombres = set(Group.objects.values_list("name", flat=True))
         self.assertLessEqual({"Operario", "Mecánico", "Gerente"}, nombres)
+
 
 class PermisosTests(TestCase):
     def crear_usuario(self, nombre, *grupos, **extra):
@@ -233,9 +230,11 @@ class PermisosTests(TestCase):
         with self.assertRaises(PermissionDenied):
             VistaDeGerente.as_view()(peticion)
 
+
 @perfil_requerido(GERENTE)
 def vista_de_costes(request):
     return HttpResponse("tabla de costes")
+
 
 urlpatterns = [
     path("", include("core.urls")),
@@ -244,12 +243,11 @@ urlpatterns = [
     path("equipos/", include("equipos.urls")),
 ]
 
+
 @override_settings(ROOT_URLCONF=__name__)
 class AccesoDenegadoTests(TestCase):
     def entrar_como(self, nombre, grupo):
-        usuario = Usuario.objects.create_user(
-            username=nombre, password="clave-123"
-        )
+        usuario = Usuario.objects.create_user(username=nombre, password="clave-123")
         usuario.groups.add(Group.objects.get(name=grupo))
         self.client.force_login(usuario)
 
@@ -267,9 +265,8 @@ class AccesoDenegadoTests(TestCase):
 
     def test_sin_sesion_se_va_al_inicio_de_sesion(self):
         respuesta = self.client.get("/costes/")
-        self.assertRedirects(
-            respuesta, f"{reverse('login')}?next=/costes/"
-        )
+        self.assertRedirects(respuesta, f"{reverse('login')}?next=/costes/")
+
 
 class FormularioDeUsuarioTests(TestCase):
     def pk(self, perfil):
@@ -292,7 +289,7 @@ class FormularioDeUsuarioTests(TestCase):
             "first_name": "Luis",
             "last_name": "González",
             "password": "clave-123",
-            "perfiles": [self.pk(OPERARIO)]
+            "perfiles": [self.pk(OPERARIO)],
         }
         datos.update(cambios)
         return datos
@@ -381,6 +378,7 @@ class FormularioDeUsuarioTests(TestCase):
         formulario = UsuarioEdicionForm(datos, instance=gerente)
         self.assertFalse(formulario.is_valid())
 
+
 class ListaDeUsuariosTests(TestCase):
     def entrar_como(self, nombre, *grupos, **extra):
         usuario = Usuario.objects.create_user(
@@ -419,7 +417,7 @@ class ListaDeUsuariosTests(TestCase):
         Usuario.objects.create_user(
             username="baja", password="clave-123", is_active=False
         )
-        respuesta = self.client.get(reverse('usuarios'))
+        respuesta = self.client.get(reverse("usuarios"))
         self.assertContains(respuesta, "jefe")
         self.assertContains(respuesta, "Gerente")
         self.assertContains(respuesta, "Desactivado")
@@ -438,6 +436,7 @@ class ListaDeUsuariosTests(TestCase):
         respuesta = self.client.get(reverse("usuarios"))
         self.assertContains(respuesta, "Activo")
         self.assertNotContains(respuesta, "Desactivado")
+
 
 class AltaDeUsuariosTests(TestCase):
     def setUp(self):
@@ -465,18 +464,14 @@ class AltaDeUsuariosTests(TestCase):
         self.assertContains(respuesta, "form-control")
 
     def test_el_alta_crea_el_usuario_y_vuelve_a_la_lista(self):
-        respuesta = self.client.post(
-            reverse("usuario_alta"), self.datos(), follow=True
-        )
+        respuesta = self.client.post(reverse("usuario_alta"), self.datos(), follow=True)
         self.assertRedirects(respuesta, reverse("usuarios"))
         self.assertContains(respuesta, "Usuario creado")
         usuario = Usuario.objects.get(username="luis")
         self.assertTrue(usuario.contrasena_temporal)
 
     def test_el_alta_con_errores_no_crea_nada(self):
-        respuesta = self.client.post(
-            reverse("usuario_alta"), self.datos(perfiles=[])
-        )
+        respuesta = self.client.post(reverse("usuario_alta"), self.datos(perfiles=[]))
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, "Elige al menos un perfil.")
         self.assertFalse(Usuario.objects.filter(username="luis").exists())
@@ -489,6 +484,7 @@ class AltaDeUsuariosTests(TestCase):
         respuesta = self.client.post(reverse("usuario_alta"), self.datos())
         self.assertEqual(respuesta.status_code, 403)
         self.assertFalse(Usuario.objects.filter(username="luis").exists())
+
 
 class EdicionDeUsuariosTests(TestCase):
     def crear(self, nombre, *grupos, **extra):
@@ -559,17 +555,13 @@ class EdicionDeUsuariosTests(TestCase):
             self.datos(self.gerente, [GERENTE], activo=False),
         )
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(
-            respuesta, "Tiene que quedar al menos un gerente activo."
-        )
+        self.assertContains(respuesta, "Tiene que quedar al menos un gerente activo.")
         self.gerente.refresh_from_db()
         self.assertTrue(self.gerente.is_active)
 
     def test_la_edicion_exige_un_perfil(self):
         operario = self.crear("juan", OPERARIO)
-        respuesta = self.client.post(
-            self.url(operario), self.datos(operario, [])
-        )
+        respuesta = self.client.post(self.url(operario), self.datos(operario, []))
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, "Elige al menos un perfil.")
 
@@ -580,9 +572,8 @@ class EdicionDeUsuariosTests(TestCase):
             self.url(self.gerente), self.datos(self.gerente, [OPERARIO])
         )
         self.assertEqual(respuesta.status_code, 403)
-        self.assertEqual(
-            {grupo.name for grupo in self.gerente.groups.all()}, {GERENTE}
-        )
+        self.assertEqual({grupo.name for grupo in self.gerente.groups.all()}, {GERENTE})
+
 
 class DesactivacionTests(TestCase):
     def test_un_usuario_desactivado_no_puede_entrar(self):
@@ -601,9 +592,7 @@ class DesactivacionTests(TestCase):
         usuario.is_active = False
         usuario.save()
         respuesta = self.client.get(reverse("inicio"))
-        self.assertRedirects(
-            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
-        )
+        self.assertRedirects(respuesta, f"{reverse('login')}?next={reverse('inicio')}")
 
     def test_no_hay_forma_de_borrar_un_usuario_desde_la_aplicacion(self):
         gerente = Usuario.objects.create_user(username="jefe", password="clave-123")
@@ -614,6 +603,7 @@ class DesactivacionTests(TestCase):
         self.assertEqual(respuesta.status_code, 405)
         self.assertTrue(Usuario.objects.filter(pk=otro.pk).exists())
 
+
 class BotonSalirTests(TestCase):
     def test_el_boton_de_salir_esta_siempre_visible(self):
         usuario = Usuario.objects.create_user(username="luis", password="clave-123")
@@ -623,6 +613,7 @@ class BotonSalirTests(TestCase):
         self.assertLess(
             html.index(reverse("logout")), html.index('id="menu-principal"')
         )
+
 
 class SesionTests(TestCase):
     def setUp(self):
@@ -640,13 +631,12 @@ class SesionTests(TestCase):
     def test_una_sesion_caducada_pide_entrar_de_nuevo(self):
         Session.objects.update(expire_date=timezone.now() - timedelta(minutes=1))
         respuesta = self.client.get(reverse("inicio"))
-        self.assertRedirects(
-            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
-        )
+        self.assertRedirects(respuesta, f"{reverse('login')}?next={reverse('inicio')}")
 
     def test_la_duracion_es_razonable_para_el_movil_de_campo(self):
         self.assertGreaterEqual(settings.SESSION_COOKIE_AGE, 30 * 60)
         self.assertLessEqual(settings.SESSION_COOKIE_AGE, 12 * 3600)
+
 
 class CambioDeContrasenaTests(TestCase):
     def setUp(self):
@@ -670,9 +660,9 @@ class CambioDeContrasenaTests(TestCase):
 
     def test_rechaza_una_contrasena_no_valida(self):
         casos = [
-            ("incorrecta", "tractor-verde-42"), # actual equivocada
-            ("clave-123", "abc12"), # demasiado corta
-            ("clave-123", "clave-123"), # igual que la actual
+            ("incorrecta", "tractor-verde-42"),  # actual equivocada
+            ("clave-123", "abc12"),  # demasiado corta
+            ("clave-123", "clave-123"),  # igual que la actual
         ]
         for actual, nueva in casos:
             with self.subTest(actual=actual, nueva=nueva):
@@ -680,6 +670,7 @@ class CambioDeContrasenaTests(TestCase):
                 self.usuario.refresh_from_db()
                 self.assertTrue(self.usuario.check_password("clave-123"))
                 self.assertTrue(self.usuario.contrasena_temporal)
+
 
 class ContrasenaTemporalTests(TestCase):
     def entrar(self, temporal):
@@ -716,9 +707,12 @@ class ContrasenaTemporalTests(TestCase):
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(respuesta.status_code, 200)
 
+
 class RestablecerContrasenaTests(TestCase):
     def setUp(self):
-        self.gerente = Usuario.objects.create_user(username="jefe", password="Clave-123")
+        self.gerente = Usuario.objects.create_user(
+            username="jefe", password="Clave-123"
+        )
         self.gerente.groups.add(Group.objects.get(name=GERENTE))
         self.otro = Usuario.objects.create_user(username="juan", password="Clave-123")
         self.client.force_login(self.gerente)
@@ -755,14 +749,10 @@ class RestablecerContrasenaTests(TestCase):
         movil.force_login(self.otro)
         self.restablecer(self.otro)
         respuesta = movil.get(reverse("inicio"))
-        self.assertRedirects(
-            respuesta, f"{reverse('login')}?next={reverse('inicio')}"
-        )
+        self.assertRedirects(respuesta, f"{reverse('login')}?next={reverse('inicio')}")
 
     def test_la_pantalla_muestra_de_quien_es_la_contrasena(self):
-        respuesta = self.client.get(
-            reverse("usuario_contrasena", args=[self.otro.pk])
-        )
+        respuesta = self.client.get(reverse("usuario_contrasena", args=[self.otro.pk]))
         self.assertContains(respuesta, "Contraseña temporal para")
         self.assertContains(respuesta, "juan")
 
@@ -771,4 +761,6 @@ class RestablecerContrasenaTests(TestCase):
         self.assertContains(
             respuesta, reverse("usuario_contrasena", args=[self.otro.pk])
         )
-        self.assertNotContains(respuesta, reverse("usuario_contrasena", args=[self.gerente.pk]))
+        self.assertNotContains(
+            respuesta, reverse("usuario_contrasena", args=[self.gerente.pk])
+        )

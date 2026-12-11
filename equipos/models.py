@@ -2,10 +2,11 @@ from django.db import models
 
 from core.models import Trazable
 
+
 class TipoEquipo(Trazable):
     """Familia de equipo: tractor, cosechadora, sembradora... (CF-03)."""
 
-    nombre = models.CharField(max_length =50, unique=True)
+    nombre = models.CharField(max_length=50, unique=True)
     activa = models.BooleanField(default=True)
 
     class Meta:
@@ -15,6 +16,7 @@ class TipoEquipo(Trazable):
 
     def __str__(self):
         return self.nombre
+
 
 class Equipo(Trazable):
     """Máquina o apero de la explotación (EQ-01, EQ-03, EQ-04, EQ-07)."""
@@ -30,10 +32,8 @@ class Equipo(Trazable):
     )
     marca = models.CharField(max_length=50, blank=True)
     modelo = models.CharField(max_length=50, blank=True)
-    numero_serie = models.CharField(
-        max_length=50, unique=True, null=True, blank=True
-    )
-    fecha_adquisicion=models.DateField(null=True, blank=True)
+    numero_serie = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    fecha_adquisicion = models.DateField(null=True, blank=True)
     estado = models.CharField(
         max_length=15, choices=Estado.choices, default=Estado.ACTIVO
     )
@@ -44,8 +44,7 @@ class Equipo(Trazable):
         ordering = ["denominacion"]
         constraints = [
             models.CheckConstraint(
-                condition=~models.Q(estado="baja")
-                | models.Q(fecha_baja__isnull=False),
+                condition=~models.Q(estado="baja") | models.Q(fecha_baja__isnull=False),
                 name="equipo_de_baja_requiere_fecha_de_baja",
             ),
         ]

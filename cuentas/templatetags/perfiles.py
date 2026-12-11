@@ -4,6 +4,7 @@ from cuentas.permisos import tiene_perfil
 
 register = template.Library()
 
+
 @register.filter
 def con_perfil(usuario, perfiles):
     """
