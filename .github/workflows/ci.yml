@@ -50,6 +50,12 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
 
+      - name: Comprobar el estilo con ruff
+        run: ruff check .
+
+      - name: Comprobar el formato con ruff
+        run: ruff format --check .
+
       - name: Comprobar la configuración de Django
         run: python manage.py check
 
