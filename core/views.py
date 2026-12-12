@@ -1,7 +1,9 @@
 from django.db import connection
 from django.shortcuts import render
+from django.views.decorators.http import require_safe
 
 
+@require_safe
 def inicio(request):
     """Pantalla de inicio provisional
     Confirma que la aplicación y la base de datos funcionan."""
