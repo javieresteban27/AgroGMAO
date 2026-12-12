@@ -1,12 +1,13 @@
-from django.db.models import Count
-from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib import messages
-from django.urls import reverse_lazy, reverse
+from django.db.models import Count
+from django.urls import reverse, reverse_lazy
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from cuentas.permisos import GERENTE, MECANICO, PERFILES, PerfilRequeridoMixin
 
-from .models import TipoEquipo, Equipo
-from .forms import TipoEquipoForm, EquipoForm, ObservacionesForm
+from .forms import EquipoForm, ObservacionesForm, TipoEquipoForm
+from .models import Equipo, TipoEquipo
+
 
 class FamiliaLista(PerfilRequeridoMixin, ListView):
     perfiles = (GERENTE,)
@@ -17,6 +18,7 @@ class FamiliaLista(PerfilRequeridoMixin, ListView):
         return TipoEquipo.objects.annotate(num_equipos=Count("equipos")).order_by(
             "-activa", "nombre"
         )
+
 
 class FamiliaAlta(PerfilRequeridoMixin, CreateView):
     perfiles = (GERENTE,)
@@ -29,6 +31,7 @@ class FamiliaAlta(PerfilRequeridoMixin, CreateView):
         messages.success(self.request, "Familia creada.")
         return super().form_valid(form)
 
+
 class FamiliaEdicion(PerfilRequeridoMixin, UpdateView):
     perfiles = (GERENTE,)
     model = TipoEquipo
@@ -40,6 +43,7 @@ class FamiliaEdicion(PerfilRequeridoMixin, UpdateView):
         messages.success(self.request, "Cambios guardados.")
         return super().form_valid(form)
 
+
 class EquipoLista(PerfilRequeridoMixin, ListView):
     perfiles = PERFILES
     template_name = "equipos/equipo_lista.html"
@@ -47,6 +51,7 @@ class EquipoLista(PerfilRequeridoMixin, ListView):
 
     def get_queryset(self):
         return Equipo.objects.select_related("familia")
+
 
 class EquipoAlta(PerfilRequeridoMixin, CreateView):
     perfiles = (GERENTE,)
@@ -59,11 +64,13 @@ class EquipoAlta(PerfilRequeridoMixin, CreateView):
         messages.success(self.request, "Equipo creado.")
         return super().form_valid(form)
 
+
 class EquipoFicha(PerfilRequeridoMixin, DetailView):
     perfiles = PERFILES
     queryset = Equipo.objects.select_related("familia")
     template_name = "equipos/equipo_ficha.html"
     context_object_name = "equipo"
+
 
 class EquipoEdicion(PerfilRequeridoMixin, UpdateView):
     perfiles = (GERENTE,)
@@ -77,6 +84,7 @@ class EquipoEdicion(PerfilRequeridoMixin, UpdateView):
 
     def get_success_url(self):
         return reverse("equipo_ficha", args=[self.object.pk])
+
 
 class EquipoObservaciones(PerfilRequeridoMixin, UpdateView):
     perfiles = (MECANICO, GERENTE)

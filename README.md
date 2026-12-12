@@ -49,6 +49,7 @@ En desarrollo el hito H1 (base).
 - django-axes para el bloqueo de accesos
 - Docker y Docker Compose
 - GitHub Actions para las pruebas y la cobertura
+- ruff y SonarQube Cloud para la calidad del código
 
 ## Instalación
 
@@ -114,6 +115,11 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Contraseñas](docs/contrasenas.md)
 - [Familias de equipos](docs/familias-de-equipos.md)
 - [Equipos](docs/equipos.md)
+- [Calidad y análisis de código](docs/calidad.md)
+
+## Calidad del código 
+
+El análisis se ejecuta en cada pull request. [Ver el panel de SonarQube Cloud](https://sonarcloud.io/project/overview?id=javieresteban27_AgroGMAO)
 
 ## Gestión del proyecto
 

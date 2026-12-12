@@ -1,5 +1,6 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
 
 class Trazable(models.Model):
     """Base abstracta: quién creó el registro y cuándo se creó y modificó (RN-09)."""

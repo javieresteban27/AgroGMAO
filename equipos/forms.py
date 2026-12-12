@@ -1,7 +1,8 @@
 from django import forms
 from django.db.models import Q
 
-from .models import TipoEquipo, Equipo
+from .models import Equipo, TipoEquipo
+
 
 class TipoEquipoForm(forms.ModelForm):
     class Meta:
@@ -20,12 +21,18 @@ class TipoEquipoForm(forms.ModelForm):
             raise forms.ValidationError("Ya existe una familia con ese nombre.")
         return nombre
 
+
 class EquipoForm(forms.ModelForm):
     class Meta:
         model = Equipo
         fields = [
-            "denominacion", "familia", "marca", "modelo", "numero_serie",
-            "fecha_adquisicion", "observaciones",
+            "denominacion",
+            "familia",
+            "marca",
+            "modelo",
+            "numero_serie",
+            "fecha_adquisicion",
+            "observaciones",
         ]
         labels = {
             "denominacion": "Denominación",
@@ -58,6 +65,7 @@ class EquipoForm(forms.ModelForm):
                 campo.widget.attrs["class"] = "form-select form-select-lg"
             else:
                 campo.widget.attrs["class"] = "form-control form-control-lg"
+
 
 class ObservacionesForm(forms.ModelForm):
     class Meta:

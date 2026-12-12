@@ -38,10 +38,12 @@ jobs:
 
     steps:
       - name: Descargar el código
-        uses: actions/checkout@v6
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
 
       - name: Preparar Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.3
         with:
           python-version: "3.13"
           cache: pip
@@ -49,6 +51,12 @@ jobs:
 
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
+
+      - name: Comprobar el estilo con ruff
+        run: ruff check .
+
+      - name: Comprobar el formato con ruff
+        run: ruff format --check .
 
       - name: Comprobar la configuración de Django
         run: python manage.py check
@@ -60,3 +68,11 @@ jobs:
         run: |
           coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
           coverage report
+
+      - name: Generar el informe de cobertura para Sonar
+        run: coverage xml
+
+      - name: Análisis de calidad con SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

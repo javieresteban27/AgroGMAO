@@ -1,18 +1,19 @@
 from django import forms
-
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.core.exceptions import ValidationError
 
 from .models import Usuario
 from .permisos import GERENTE, PERFILES
+
 
 def gerentes_activos():
     """
     Usuarios activos con el perfil de gerente.
     """
     return Usuario.objects.filter(is_active=True, groups__name=GERENTE)
+
 
 class UsuarioFormBase(forms.ModelForm):
     perfiles = forms.ModelMultipleChoiceField(
@@ -48,6 +49,7 @@ class UsuarioFormBase(forms.ModelForm):
             usuario.groups.set(self.cleaned_data["perfiles"])
         return usuario
 
+
 class UsuarioAltaForm(UsuarioFormBase):
     password = forms.CharField(
         label="Contraseña inicial",
@@ -75,6 +77,7 @@ class UsuarioAltaForm(UsuarioFormBase):
         self.instance.contrasena_temporal = True
         return super().save(commit=commit)
 
+
 class UsuarioEdicionForm(UsuarioFormBase):
     class Meta(UsuarioFormBase.Meta):
         fields = ["username", "first_name", "last_name", "is_active"]
@@ -100,6 +103,7 @@ class UsuarioEdicionForm(UsuarioFormBase):
             raise ValidationError("Tiene que quedar al menos un gerente activo.")
         return datos
 
+
 class CambiarContrasenaForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -118,6 +122,7 @@ class CambiarContrasenaForm(PasswordChangeForm):
     def save(self, commit=True):
         self.user.contrasena_temporal = False
         return super().save(commit=commit)
+
 
 class RestablecerContrasenaForm(SetPasswordForm):
     def __init__(self, *args, **kwargs):

@@ -1,6 +1,7 @@
 from django.shortcuts import redirect
 from django.urls import reverse
 
+
 class ContrasenaTemporalMiddleware:
     """Con una contraseña temporal solo sep uede cambiarla o salir (US-04)."""
 
