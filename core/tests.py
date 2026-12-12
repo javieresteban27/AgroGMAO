@@ -30,6 +30,10 @@ class InicioTests(TestCase):
             finders.find("core/vendor/bootstrap/bootstrap.bundle.min.js")
         )
 
+    def test_inicio_solo_admite_lectura(self):
+        respuesta = self.client.post(reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 405)
+
 
 class AccesoSinSesionTests(TestCase):
     def test_el_inicio_redirige_al_login_si_no_hay_sesion(self):
