@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Descargar el código
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Preparar Python
         uses: actions/setup-python@v6
@@ -66,3 +68,11 @@ jobs:
         run: |
           coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
           coverage report
+
+      - name: Generar el informe de cobertura para Sonar
+        run: coverage xml
+
+      - name: Análisis de calidad con SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
