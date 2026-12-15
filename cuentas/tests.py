@@ -78,6 +78,10 @@ class AutenticacionTests(TestCase):
         self.assertTrue(errores_1)
         self.assertEqual(errores_1, errores_2)
 
+    def test_el_formulario_no_enfoca_el_campo_automaticamente(self):
+        respuesta = self.client.get(reverse("login"))
+        self.assertNotContains(respuesta, "autofocus")
+
 
 class BloqueoTests(TestCase):
     def setUp(self):
