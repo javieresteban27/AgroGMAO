@@ -34,11 +34,11 @@ Referencia inicial (12 de diciembre de 2026): análisis del pull request #58 (ra
 | Métrica | Valor |
 | --- | --- |
 | Puerta de calidad (Sonar way) | Superada |
-| Seguridad, fiabilidad y mantenibilidad | 0 incidencias, nota A en las tres |
+| Seguridad, fiabilidad y mantenibilidad (código nuevo del PR) | 0 incidencias, nota A en las tres |
 | Cobertura | 95,7% (467 líneas por cubrir) |
 | Duplicaciones | 0,0% (1,1 mil líneas) |
 | Puntos críticos de seguridad | 0 |
 
 ![Informe inicial de Sonar](img/sonar-informe-inicial.png)
 
-El análisis automático inicial de `main`, anterior a la integración continua, marcó siete incidencias de seguridad con nota D. Su estado actual se comprobará en el primer análisis de `main` tras fusionar este pull request, y las que sigan abiertas se tratarán en una tarjeta aparte.
+El análisis de `main` marcó siete incidencias de seguridad que ya existían antes de este análisis. Tres se corrigieron (método HTTP de la pantalla de inicio e instalación solo de paquetes binarios en Docker y en la integración continua) y cuatro se aceptaron en Sonar con su justificación: `COPY . .` (el `.dockerignore` excluye `.env`), el bloqueo de dependencias con hashes (tarjeta #61, en el backlog) y la ejecución como `root` (se endurecerá en DE-07). También se corrigió una incidencia de accesibilidad del formulario de acceso (`autofocus`).
