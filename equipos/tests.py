@@ -70,8 +70,8 @@ class EquipoTests(TestCase):
         equipo = Equipo(denominacion="Tractor viejo", familia=self.familia)
         self.assertEqual(str(equipo), "Tractor viejo")
 
-    def test_los_estados_son_activo_en_taller_y_baja(self):
-        self.assertEqual(set(Equipo.Estado.values), {"activo", "en_taller", "baja"})
+    def test_los_estados_son_activo_en_reparacion_y_baja(self):
+        self.assertEqual(set(Equipo.Estado.values), {"activo", "en_reparacion", "baja"})
 
     def test_la_base_de_datos_rechaza_una_baja_sin_fecha(self):
         with self.assertRaises(IntegrityError):

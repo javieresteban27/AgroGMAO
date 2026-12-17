@@ -41,7 +41,7 @@ class Migration(migrations.Migration):
                 ('modelo', models.CharField(blank=True, max_length=50)),
                 ('numero_serie', models.CharField(blank=True, max_length=50, null=True, unique=True)),
                 ('fecha_adquisicion', models.DateField(blank=True, null=True)),
-                ('estado', models.CharField(choices=[('activo', 'Activo'), ('en_taller', 'En taller'), ('baja', 'De baja')], default='activo', max_length=15)),
+                ('estado', models.CharField(choices=[('activo', 'Activo'), ('en_reparacion', 'En reparación'), ('baja', 'De baja')], default='activo', max_length=15)),
                 ('fecha_baja', models.DateField(blank=True, null=True)),
                 ('observaciones', models.TextField(blank=True)),
                 ('creado_por', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL)),
