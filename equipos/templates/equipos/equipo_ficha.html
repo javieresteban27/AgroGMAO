@@ -9,7 +9,7 @@
         <dt class="col-sm-4">{% translate "Familia" %}</dt>
         <dd class="col-sm-8">{{ equipo.familia }}</dd>
         <dt class="col-sm-4">{% translate "Estado" %}</dt>
-        <dd class="col-sm-8">{{ equipo.get_estado_display }}</dd>
+        <dd class="col-sm-8">{% include "equipos/_estado.html" %}</dd>
         <dt class="col-sm-4">{% translate "Marca" %}</dt>
         <dd class="col-sm-8">{{ equipo.marca|default:"-" }}</dd>
         <dt class="col-sm-4">{% translate "Modelo" %}</dt>
