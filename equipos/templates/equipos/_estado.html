@@ -1,0 +1,7 @@
+{% if equipo.estado == "activo" %}
+    <span class="badge text-bg-success fs-6">{{ equipo.get_estado_display }}</span>
+{% elif equipo.estado == "en_reparacion" %}
+    <span class="badge text-bg-warning fs-6">{{ equipo.get_estado_display }}</span>
+{% else %}
+    <span class="badge text-bg-secondary fs-6">{{ equipo.get_estado_display }}</span>
+{% endif %}

@@ -24,7 +24,7 @@
                     <tr>
                         <td><a href="{% url 'equipo_ficha' equipo.pk %}" class="btn btn-link px-0">{{ equipo.denominacion }}</a></td>
                         <td>{{ equipo.familia }}</td>
-                        <td>{{ equipo.get_estado_display }}</td>
+                        <td>{% include "equipos/_estado.html" %}</td>
                     </tr>
                 {% empty %}
                     <tr>

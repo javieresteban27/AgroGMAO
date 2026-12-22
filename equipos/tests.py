@@ -70,8 +70,8 @@ class EquipoTests(TestCase):
         equipo = Equipo(denominacion="Tractor viejo", familia=self.familia)
         self.assertEqual(str(equipo), "Tractor viejo")
 
-    def test_los_estados_son_activo_en_taller_y_baja(self):
-        self.assertEqual(set(Equipo.Estado.values), {"activo", "en_taller", "baja"})
+    def test_los_estados_son_activo_en_reparacion_y_baja(self):
+        self.assertEqual(set(Equipo.Estado.values), {"activo", "en_reparacion", "baja"})
 
     def test_la_base_de_datos_rechaza_una_baja_sin_fecha(self):
         with self.assertRaises(IntegrityError):
@@ -238,6 +238,36 @@ class ListaDeEquiposTests(TestCase):
         self.client.force_login(usuario)
         self.assertEqual(self.client.get(reverse("equipos")).status_code, 403)
 
+    def test_el_estado_se_muestra_con_texto_y_color(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        Equipo.objects.create(
+            denominacion="Cosechadora",
+            familia=familia,
+            estado=Equipo.Estado.EN_REPARACION,
+        )
+        Equipo.objects.create(
+            denominacion="Arado",
+            familia=familia,
+            estado=Equipo.Estado.BAJA,
+            fecha_baja=date(2026, 12, 1),
+        )
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("equipos"))
+        casos = [
+            ("text-bg-success", "Activo"),
+            ("text-bg-warning", "En reparación"),
+            ("text-bg-secondary", "De baja"),
+        ]
+        for clase, texto in casos:
+            with self.subTest(texto=texto):
+                self.assertContains(
+                    respuesta,
+                    f'<span class="badge {clase} fs-6">{texto}</span>',
+                    html=True,
+                )
+
 
 class AltaDeEquiposTests(TestCase):
     def setUp(self):
@@ -309,6 +339,26 @@ class FichaDeEquipoTests(TestCase):
         self.entrar_como(MECANICO)
         respuesta = self.client.get(reverse("equipo_ficha", args=[9999]))
         self.assertEqual(respuesta.status_code, 404)
+
+    def test_el_estado_se_muestra_con_texto_y_color(self):
+        casos = [
+            (Equipo.Estado.ACTIVO, "Activo", "text-bg-success"),
+            (Equipo.Estado.EN_REPARACION, "En reparación", "text-bg-warning"),
+            (Equipo.Estado.BAJA, "De baja", "text-bg-secondary"),
+        ]
+        self.entrar_como(MECANICO)
+        for estado, texto, clase in casos:
+            with self.subTest(estado=estado):
+                self.equipo.estado = estado
+                if estado == Equipo.Estado.BAJA:
+                    self.equipo.fecha_baja = date(2026, 12, 1)
+                self.equipo.save()
+                respuesta = self.client.get(self.url)
+                self.assertContains(
+                    respuesta,
+                    f'<span class="badge {clase} fs-6">{texto}</span>',
+                    html=True,
+                )
 
 
 class EdicionDeEquiposTests(TestCase):

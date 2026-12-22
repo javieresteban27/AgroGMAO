@@ -28,6 +28,7 @@ En desarrollo el hito H1 (base).
 - Cambio de contraseña propia, restablecimiento por el gerente y cambio obligatorio de las temporales.
 - Gestión de familias de equipos por el gerente, con familias precargadas.
 - Alta, ficha y edición de equipos por el gerente, con observaciones editables por el mecánico.
+- Estado de cada equipo (activo, en reparación o de baja), visible con color y con texto.
 
 **Previsto**
 

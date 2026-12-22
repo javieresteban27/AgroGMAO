@@ -23,7 +23,7 @@ class Equipo(Trazable):
 
     class Estado(models.TextChoices):
         ACTIVO = "activo", "Activo"
-        EN_TALLER = "en_taller", "En taller"
+        EN_REPARACION = "en_reparacion", "En reparación"
         BAJA = "baja", "De baja"
 
     denominacion = models.CharField(max_length=100)
