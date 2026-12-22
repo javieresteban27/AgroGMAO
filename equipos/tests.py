@@ -238,6 +238,36 @@ class ListaDeEquiposTests(TestCase):
         self.client.force_login(usuario)
         self.assertEqual(self.client.get(reverse("equipos")).status_code, 403)
 
+    def test_el_estado_se_muestra_con_texto_y_color(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        Equipo.objects.create(
+            denominacion="Cosechadora",
+            familia=familia,
+            estado=Equipo.Estado.EN_REPARACION,
+        )
+        Equipo.objects.create(
+            denominacion="Arado",
+            familia=familia,
+            estado=Equipo.Estado.BAJA,
+            fecha_baja=date(2026, 12, 1),
+        )
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("equipos"))
+        casos = [
+            ("text-bg-success", "Activo"),
+            ("text-bg-warning", "En reparación"),
+            ("text-bg-secondary", "De baja"),
+        ]
+        for clase, texto in casos:
+            with self.subTest(texto=texto):
+                self.assertContains(
+                    respuesta,
+                    f'<span class="badge {clase} fs-6">{texto}</span>',
+                    html=True,
+                )
+
 
 class AltaDeEquiposTests(TestCase):
     def setUp(self):
