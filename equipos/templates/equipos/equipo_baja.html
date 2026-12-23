@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% translate "Dar de baja" %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <h1 class="h3 mb-3">{% translate "Dar de baja" %}: {{ equipo.denominacion }}</h1>
+    <p>{% translate "El equipo no se borra: conserva su historial y podrás reactivarlo." %}</p>
+    <form method="post" class="d-grid gap-2 d-sm-flex">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-lg">{% translate "Dar de baja" %}</button>
+        <a href="{% url 'equipo_ficha' equipo.pk %}" class="btn btn-outline-secondary btn-lg">{% translate "Cancelar" %}</a>
+    </form>
+{% endblock %}

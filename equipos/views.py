@@ -1,6 +1,9 @@
 from django.contrib import messages
 from django.db.models import Count
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from cuentas.permisos import GERENTE, MECANICO, PERFILES, PerfilRequeridoMixin
@@ -98,3 +101,25 @@ class EquipoObservaciones(PerfilRequeridoMixin, UpdateView):
 
     def get_success_url(self):
         return reverse("equipo_ficha", args=[self.object.pk])
+
+
+class EquipoBaja(PerfilRequeridoMixin, View):
+    """Baja lógica: el equipo no se borra, conserva su historial (EQ-04, RN-05)."""
+
+    perfiles = (GERENTE,)
+
+    def get_equipo(self):
+        en_uso = Equipo.objects.exclude(estado=Equipo.Estado.BAJA)
+        return get_object_or_404(en_uso, pk=self.kwargs["pk"])
+
+    def get(self, request, pk):
+        contexto = {"equipo": self.get_equipo()}
+        return render(request, "equipos/equipo_baja.html", contexto)
+
+    def post(self, request, pk):
+        equipo = self.get_equipo()
+        equipo.estado = Equipo.Estado.BAJA
+        equipo.fecha_baja = timezone.localdate()
+        equipo.save()
+        messages.success(request, "Equipo dado de baja.")
+        return redirect("equipo_ficha", pk=equipo.pk)
