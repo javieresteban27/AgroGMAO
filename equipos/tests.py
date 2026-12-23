@@ -361,6 +361,13 @@ class FichaDeEquipoTests(TestCase):
                     html=True,
                 )
 
+    def test_los_tres_perfiles_pueden_volver_al_listado(self):
+        enlace = f'href="{reverse("equipos")}" class="btn btn-outline-secondary'
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                self.assertContains(self.client.get(self.url), enlace)
+
 
 class EdicionDeEquiposTests(TestCase):
     def setUp(self):
