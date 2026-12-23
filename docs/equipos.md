@@ -1,4 +1,4 @@
-# Equipos (EQ-01, EQ-03 y EQ-07)
+# Equipos (EQ-01, EQ-03, EQ-04 y EQ-07)
 
 Inventario de las máquinas y aperos de la explotación. Está en **Equipos**, en el menú (`/equipos/`).
 
@@ -9,6 +9,7 @@ Inventario de las máquinas y aperos de la explotación. Está en **Equipos**, e
 | Listado y ficha | Operario, mecánico y gerente |
 | Alta y edición | Gerente |
 | Editar observaciones | Mecánico y gerente |
+| Dar de baja y reactivar | Gerente |
 
 Los permisos se comprueban en el servidor.
 
@@ -31,11 +32,17 @@ Cada equipo está en uno de estos estados, y se ve con color y con texto, nunca 
 
 - Se muestra en el listado y en la ficha, para los tres perfiles.
 - Se llama `en_reparacion` y no `en_taller` para no confundirlo con un taller externo.
-- Por ahora el estado no se cambia desde ninguna pantalla. El cambio automático llega con las órdenes de trabajo (OT-08, RN-10, hito H3): pasa a en reparación al abrir una orden y vuelve a activo al cerrar la última. La baja es manual (EQ-04).
+- La baja y la reactivación son manuales (EQ-04). El cambio automático llega con las órdenes de trabajo (OT-08, RN-10, hito H3).
 - El badge es la plantilla `equipos/_estado.html`, reutilizada en el listado y la ficha.
+
+## Baja y reactivación (EQ-04)
+
+- La baja es lógica: el equipo no se borra, pasa a 'De baja' y se guarda la fecha (RN-05).
+- Pide confirmación antes de aplicarse.
+- Al reactivarlo vuelve a 'Activo' y se borra la fecha de baja.
+- Impedir incidencias en un equipo de baja queda para H3.
 
 ## Pendiente
 
 - Búsqueda, filtros y tarjetas en el móvil (EQ-02).
 - Cambio automático del estado por las órdenes de trabajo (OT-08, hito H3).
-- Baja y reactivación (EQ-04).
