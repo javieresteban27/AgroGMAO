@@ -29,6 +29,7 @@ En desarrollo el hito H1 (base).
 - Gestión de familias de equipos por el gerente, con familias precargadas.
 - Alta, ficha y edición de equipos por el gerente, con observaciones editables por el mecánico.
 - Estado de cada equipo (activo, en reparación o de baja), visible con color y con texto.
+- Baja lógica y reactivación de equipos por el gerente.
 
 **Previsto**
 

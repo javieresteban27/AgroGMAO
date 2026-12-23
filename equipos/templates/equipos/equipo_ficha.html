@@ -26,6 +26,14 @@
     {% endif %}
     {% if user|con_perfil:"Gerente" %}
         <a href="{% url 'equipo_edicion' equipo.pk %}" class="btn btn-primary btn-lg">{% translate "Editar" %}</a>
-        <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Volver a equipos" %}</a>
+        {% if equipo.estado != "baja" %}
+            <a href="{% url 'equipo_baja' equipo.pk %}" class="btn btn-outline-danger btn-lg">{% translate "Dar de baja" %}</a>
+        {% else %}
+            <form method="post" action="{% url 'equipo_reactivar' equipo.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-success btn-lg">{% translate "Reactivar" %}</button>
+            </form>
+        {% endif %}
     {% endif %}
+    <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Volver a equipos" %}</a>
 {% endblock %}

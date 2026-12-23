@@ -6,6 +6,7 @@ from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from cuentas.models import Usuario
 from cuentas.permisos import GERENTE, MECANICO, OPERARIO, PERFILES
@@ -360,6 +361,13 @@ class FichaDeEquipoTests(TestCase):
                     html=True,
                 )
 
+    def test_los_tres_perfiles_pueden_volver_al_listado(self):
+        enlace = f'href="{reverse("equipos")}" class="btn btn-outline-secondary'
+        for perfil in PERFILES:
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                self.assertContains(self.client.get(self.url), enlace)
+
 
 class EdicionDeEquiposTests(TestCase):
     def setUp(self):
@@ -430,3 +438,60 @@ class ObservacionesDeEquipoTests(TestCase):
         self.assertEqual(respuesta.status_code, 403)
         self.equipo.refresh_from_db()
         self.assertEqual(self.equipo.observaciones, "")
+
+
+class BajaDeEquiposTests(TestCase):
+    def setUp(self):
+        familia = TipoEquipo.objects.get(nombre="Tractor")
+        self.equipo = Equipo.objects.create(
+            denominacion="Tractor viejo", familia=familia
+        )
+        self.url = reverse("equipo_baja", args=[self.equipo.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_la_confirmacion_no_da_de_baja(self):
+        self.entrar_como(GERENTE)
+        self.assertContains(self.client.get(self.url), "Tractor viejo")
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.ACTIVO)
+
+    def test_el_gerente_da_de_baja_sin_borrar(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.post(self.url)
+        self.assertRedirects(respuesta, reverse("equipo_ficha", args=[self.equipo.pk]))
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.BAJA)
+        self.assertEqual(self.equipo.fecha_baja, timezone.localdate())
+
+    def test_los_demas_perfiles_no_pueden(self):
+        self.entrar_como(MECANICO)
+        self.assertEqual(self.client.post(self.url).status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.ACTIVO)
+
+    def test_no_se_repite_la_baja(self):
+        self.entrar_como(GERENTE)
+        self.client.post(self.url)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+
+    def test_el_gerente_reactiva_un_equipo(self):
+        self.entrar_como(GERENTE)
+        self.client.post(self.url)
+        self.client.post(reverse("equipo_reactivar", args=[self.equipo.pk]))
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.ACTIVO)
+        self.assertIsNone(self.equipo.fecha_baja)
+
+    def test_el_mecanico_no_puede_reactivar(self):
+        self.equipo.estado = Equipo.Estado.BAJA
+        self.equipo.fecha_baja = date(2026, 12, 1)
+        self.equipo.save()
+        self.entrar_como(MECANICO)
+        url = reverse("equipo_reactivar", args=[self.equipo.pk])
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.BAJA)

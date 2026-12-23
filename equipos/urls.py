@@ -19,4 +19,10 @@ urlpatterns = [
         views.EquipoObservaciones.as_view(),
         name="equipo_observaciones",
     ),
+    path("<int:pk>/baja/", views.EquipoBaja.as_view(), name="equipo_baja"),
+    path(
+        "<int:pk>/reactivar/",
+        views.EquipoReactivar.as_view(),
+        name="equipo_reactivar",
+    ),
 ]
