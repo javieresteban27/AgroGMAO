@@ -123,3 +123,17 @@ class EquipoBaja(PerfilRequeridoMixin, View):
         equipo.save()
         messages.success(request, "Equipo dado de baja.")
         return redirect("equipo_ficha", pk=equipo.pk)
+
+
+class EquipoReactivar(PerfilRequeridoMixin, View):
+    """Devuelve al inventario un equipo dado de baja (EQ-04)."""
+
+    perfiles = (GERENTE,)
+
+    def post(self, request, pk):
+        equipo = get_object_or_404(Equipo, pk=pk, estado=Equipo.Estado.BAJA)
+        equipo.estado = Equipo.Estado.ACTIVO
+        equipo.fecha_baja = None
+        equipo.save()
+        messages.success(request, "Equipo reactivado.")
+        return redirect("equipo_ficha", pk=equipo.pk)

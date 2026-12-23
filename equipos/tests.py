@@ -470,3 +470,21 @@ class BajaDeEquiposTests(TestCase):
         self.entrar_como(GERENTE)
         self.client.post(self.url)
         self.assertEqual(self.client.post(self.url).status_code, 404)
+
+    def test_el_gerente_reactiva_un_equipo(self):
+        self.entrar_como(GERENTE)
+        self.client.post(self.url)
+        self.client.post(reverse("equipo_reactivar", args=[self.equipo.pk]))
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.ACTIVO)
+        self.assertIsNone(self.equipo.fecha_baja)
+
+    def test_el_mecanico_no_puede_reactivar(self):
+        self.equipo.estado = Equipo.Estado.BAJA
+        self.equipo.fecha_baja = date(2026, 12, 1)
+        self.equipo.save()
+        self.entrar_como(MECANICO)
+        url = reverse("equipo_reactivar", args=[self.equipo.pk])
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.equipo.refresh_from_db()
+        self.assertEqual(self.equipo.estado, Equipo.Estado.BAJA)
