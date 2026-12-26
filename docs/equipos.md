@@ -1,4 +1,4 @@
-# Equipos (EQ-01, EQ-03, EQ-04 y EQ-07)
+# Equipos (EQ-01 a EQ-04 y EQ-07)
 
 Inventario de las máquinas y aperos de la explotación. Está en **Equipos**, en el menú (`/equipos/`).
 
@@ -19,6 +19,14 @@ Los permisos se comprueban en el servidor.
 - El número de serie es único solo si se informa. Si se deja vacío, se guarda como nulo.
 - Solo se ofrecen las familias activas. Al editar, el equipo puede conservar la suya aunque esté desactivada.
 - Los campos obligatorios se validan en el navegador y en el servidor.
+
+## Listado, búsqueda y filtros (EQ-02)
+
+- La búsqueda mira la denominación, la marca y el modelo, sin distinguir mayúsculas. Sí distingue tildes y eñes.
+- Se puede filtrar por familia y por estado. Los filtros se combinan.
+- Por defecto se ven los equipos activos y en reparación. Los de baja aparecen eligiendo "De baja" o "Todos".
+- Se muestran 10 equipos por página, ordenados por denominación, y los filtros se conservan al cambiar de página.
+- En pantallas estrechas (menos de 768px) se ven tarjetas; a partir de ahí, una tabla.
 
 ## Estados (EQ-03)
 
@@ -44,5 +52,5 @@ Cada equipo está en uno de estos estados, y se ve con color y con texto, nunca 
 
 ## Pendiente
 
-- Búsqueda, filtros y tarjetas en el móvil (EQ-02).
+- Accesos directos "Ver historial" y "Avisar avería" en el listado (hito H3).
 - Cambio automático del estado por las órdenes de trabajo (OT-08, hito H3).

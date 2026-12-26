@@ -10,7 +10,41 @@
             <a href="{% url 'equipo_alta' %}" class="btn btn-primary btn-lg">{% translate "Nuevo equipo" %}</a>
         {% endif %}
     </div>
-    <div class="table-responsive">
+        <form method="get" class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-lg-6">
+                <label class="form-label" for="{{ filtro.nombre.id_for_label }}">{{ filtro.nombre.label }}</label>
+                {{ filtro.nombre }}
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="{{ filtro.familia.id_for_label }}">{{ filtro.familia.label }}</label>
+                {{ filtro.familia }}
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="{{ filtro.estado.id_for_label }}">{{ filtro.estado.label }}</label>
+                {{ filtro.estado }}
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">{% translate "Buscar" %}</button>
+                <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Limpiar" %}</a>
+            </div>
+        </form>
+    <div class="d-md-none">
+        {% for equipo in equipos %}
+            <div class="card mb-2">
+                <div class="card-body d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <a href="{% url 'equipo_ficha' equipo.pk %}" class="stretched-link fw-semibold">{{ equipo.denominacion }}</a>
+                        <div class="text-body-secondary small">{{ equipo.familia }}</div>
+                        <div class="text-body-secondary small">{{ equipo.marca }} {{ equipo.modelo }}</div>
+                    </div>
+                    {% include "equipos/_estado.html" %}
+                </div>
+            </div>
+        {% empty %}
+            <p>{% translate "No hay equipos que mostrar." %}</p>
+        {% endfor %}
+    </div>
+    <div class="table-responsive d-none d-md-block">
         <table class="table align-middle">
             <thead>
                 <tr>
@@ -28,10 +62,25 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="3">{% translate "Todavía no hay equipos." %}</td>
+                        <td colspan="3">{% translate "No hay equipos que mostrar." %}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% if is_paginated %}
+        <nav class="d-flex justify-content-between align-items-center gap-2" aria-label="{% translate 'Páginas' %}">
+            <div>
+                {% if page_obj.has_previous %}
+                    <a href="{% querystring page=page_obj.previous_page_number %}" class="btn btn-outline-primary">{% translate "Anterior" %}</a>
+                {% endif %}
+            </div>
+            <span>{% translate "Página" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            <div>
+                {% if page_obj.has_next %}
+                    <a href="{% querystring page=page_obj.next_page_number %}" class="btn btn-outline-primary">{% translate "Siguiente" %}</a>
+                {% endif %}
+            </div>
+        </nav>
+    {% endif %}
 {% endblock %}

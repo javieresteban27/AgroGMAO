@@ -255,7 +255,7 @@ class ListaDeEquiposTests(TestCase):
         usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
         usuario.groups.add(Group.objects.get(name=OPERARIO))
         self.client.force_login(usuario)
-        respuesta = self.client.get(reverse("equipos"))
+        respuesta = self.client.get(reverse("equipos"), {"estado": "todos"})
         casos = [
             ("text-bg-success", "Activo"),
             ("text-bg-warning", "En reparación"),
@@ -495,3 +495,81 @@ class BajaDeEquiposTests(TestCase):
         self.assertEqual(self.client.post(url).status_code, 403)
         self.equipo.refresh_from_db()
         self.assertEqual(self.equipo.estado, Equipo.Estado.BAJA)
+
+
+class FiltrosDeEquiposTests(TestCase):
+    def setUp(self):
+        tractor = TipoEquipo.objects.get(nombre="Tractor")
+        self.remolque = TipoEquipo.objects.get(nombre="Remolque")
+        Equipo.objects.create(denominacion="Tractor de la viña", familia=tractor)
+        Equipo.objects.create(denominacion="Basculante", familia=self.remolque)
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(usuario)
+
+    def listar(self, **filtros):
+        respuesta = self.client.get(reverse("equipos"), filtros)
+        return [equipo.denominacion for equipo in respuesta.context["equipos"]]
+
+    def test_busca_por_parte_de_nombre_sin_distinguir_mayusculas(self):
+        self.assertEqual(self.listar(nombre="VIÑA"), ["Tractor de la viña"])
+
+    def test_filtra_por_familia(self):
+        self.assertEqual(self.listar(familia=self.remolque.pk), ["Basculante"])
+
+    def test_los_filtros_se_combinan(self):
+        self.assertEqual(self.listar(nombre="viña", familia=self.remolque.pk), [])
+
+    def test_busca_tambien_por_marca_y_modelo(self):
+        Equipo.objects.create(
+            denominacion="Tractor grande",
+            familia=TipoEquipo.objects.get(nombre="Tractor"),
+            marca="John Deere",
+            modelo="6400",
+        )
+        for texto in ("john", "6400"):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.listar(nombre=texto), ["Tractor grande"])
+
+    def test_filtra_por_estado_y_oculta_las_bajas_por_defecto(self):
+        Equipo.objects.create(
+            denominacion="Arado",
+            familia=self.remolque,
+            estado=Equipo.Estado.BAJA,
+            fecha_baja=date(2026, 12, 1),
+        )
+        Equipo.objects.create(
+            denominacion="Cisterna",
+            familia=self.remolque,
+            estado=Equipo.Estado.EN_REPARACION,
+        )
+        en_uso = ["Basculante", "Cisterna", "Tractor de la viña"]
+        casos = [
+            ("", en_uso),
+            ("activo", ["Basculante", "Tractor de la viña"]),
+            ("en_reparacion", ["Cisterna"]),
+            ("baja", ["Arado"]),
+            ("todos", ["Arado", *en_uso]),
+        ]
+        for estado, esperados in casos:
+            with self.subTest(estado=estado):
+                self.assertEqual(self.listar(estado=estado), esperados)
+
+    def test_pagina_de_diez_en_diez_conservando_los_filtros(self):
+        for numero in range(12):
+            Equipo.objects.create(
+                denominacion=f"Remolque {numero:02}", familia=self.remolque
+            )
+        primera = self.client.get(reverse("equipos"), {"nombre": "Remolque"})
+        self.assertEqual(len(primera.context["equipos"]), 10)
+        self.assertContains(primera, 'href="?nombre=Remolque&amp;page=2"')
+        self.assertEqual(
+            self.listar(nombre="Remolque", page=2), ["Remolque 10", "Remolque 11"]
+        )
+
+    def test_hay_tarjetas_para_el_movil_y_tabla_para_el_ordenador(self):
+        respuesta = self.client.get(reverse("equipos"))
+        self.assertContains(respuesta, 'class="d-md-none"')
+        self.assertContains(respuesta, 'class="table-responsive d-none d-md-block"')
+        enlace = reverse("equipo_ficha", args=[self.remolque.equipos.get().pk])
+        self.assertContains(respuesta, f'href="{enlace}"', count=2)
