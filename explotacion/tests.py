@@ -1,11 +1,14 @@
 from decimal import Decimal
 
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.urls import reverse
 
 from cuentas.models import Usuario
+from cuentas.permisos import GERENTE, MECANICO, OPERARIO
 
 from . import parametros
 from .forms import DatosExplotacionForm
@@ -93,3 +96,33 @@ class DatosExplotacionTests(TestCase):
     def test_exige_el_nombre(self):
         formulario = DatosExplotacionForm({"nombre": "", "moneda": "EUR"})
         self.assertIn("nombre", formulario.errors)
+
+
+class PantallaDatosExplotacionTests(TestCase):
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(
+            username=f"u-{perfil}", password="Clave-123"
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_el_gerente_guarda_y_ve_los_datos(self):
+        self.entrar_como(GERENTE)
+        url = reverse("datos_explotacion")
+        respuesta = self.client.post(
+            url, {"nombre": "Finca Villangómez", "moneda": "EUR"}, follow=True
+        )
+        self.assertRedirects(respuesta, url)
+        self.assertContains(respuesta, 'value="Finca Villangómez"')
+
+    def test_los_demas_perfiles_no_pueden_ver_ni_cambiar(self):
+        url = reverse("datos_explotacion")
+        for perfil in (MECANICO, OPERARIO):
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                self.assertEqual(self.client.get(url).status_code, 403)
+                respuesta = self.client.post(
+                    url, {"nombre": "Finca Santa María", "moneda": "EUR"}
+                )
+                self.assertEqual(respuesta.status_code, 403)
+            self.assertFalse(Parametro.objects.exists())
