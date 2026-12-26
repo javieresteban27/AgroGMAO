@@ -11,19 +11,23 @@
         {% endif %}
     </div>
         <form method="get" class="row g-2 align-items-end mb-3">
-        <div class="col-12 col-md-5">
-            <label class="form-label" for="{{ filtro.nombre.id_for_label }}">{{ filtro.nombre.label }}</label>
-            {{ filtro.nombre }}
-        </div>
-        <div class="col-12 col-md-4">
-            <label class="form-label" for="{{ filtro.familia.id_for_label }}">{{ filtro.familia.label }}</label>
-            {{ filtro.familia }}
-        </div>
-        <div class="col-12 col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary btn-lg">{% translate "Buscar" %}</button>
-            <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Limpiar" %}</a>
-        </div>
-    </form>
+            <div class="col-12 col-lg-6">
+                <label class="form-label" for="{{ filtro.nombre.id_for_label }}">{{ filtro.nombre.label }}</label>
+                {{ filtro.nombre }}
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="{{ filtro.familia.id_for_label }}">{{ filtro.familia.label }}</label>
+                {{ filtro.familia }}
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="{{ filtro.estado.id_for_label }}">{{ filtro.estado.label }}</label>
+                {{ filtro.estado }}
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">{% translate "Buscar" %}</button>
+                <a href="{% url 'equipos' %}" class="btn btn-outline-secondary btn-lg">{% translate "Limpiar" %}</a>
+            </div>
+        </form>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>

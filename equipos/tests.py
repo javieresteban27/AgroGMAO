@@ -255,7 +255,7 @@ class ListaDeEquiposTests(TestCase):
         usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
         usuario.groups.add(Group.objects.get(name=OPERARIO))
         self.client.force_login(usuario)
-        respuesta = self.client.get(reverse("equipos"))
+        respuesta = self.client.get(reverse("equipos"), {"estado": "todos"})
         casos = [
             ("text-bg-success", "Activo"),
             ("text-bg-warning", "En reparación"),
@@ -530,3 +530,27 @@ class FiltrosDeEquiposTests(TestCase):
         for texto in ("john", "6400"):
             with self.subTest(texto=texto):
                 self.assertEqual(self.listar(nombre=texto), ["Tractor grande"])
+
+    def test_filtra_por_estado_y_oculta_las_bajas_por_defecto(self):
+        Equipo.objects.create(
+            denominacion="Arado",
+            familia=self.remolque,
+            estado=Equipo.Estado.BAJA,
+            fecha_baja=date(2026, 12, 1),
+        )
+        Equipo.objects.create(
+            denominacion="Cisterna",
+            familia=self.remolque,
+            estado=Equipo.Estado.EN_REPARACION,
+        )
+        en_uso = ["Basculante", "Cisterna", "Tractor de la viña"]
+        casos = [
+            ("", en_uso),
+            ("activo", ["Basculante", "Tractor de la viña"]),
+            ("en_reparacion", ["Cisterna"]),
+            ("baja", ["Arado"]),
+            ("todos", ["Arado", *en_uso]),
+        ]
+        for estado, esperados in casos:
+            with self.subTest(estado=estado):
+                self.assertEqual(self.listar(estado=estado), esperados)

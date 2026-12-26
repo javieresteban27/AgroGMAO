@@ -94,3 +94,14 @@ class FiltroEquiposForm(forms.Form):
         empty_label="Todas",
         widget=forms.Select(attrs={"class": "form-select form-select-lg"}),
     )
+    TODOS = "todos"
+    estado = forms.ChoiceField(
+        label="Estado",
+        required=False,
+        choices=[
+            ("", "Activos y en reparación"),
+            *Equipo.Estado.choices,
+            (TODOS, "Todos"),
+        ],
+        widget=forms.Select(attrs={"class": "form-select form-select-lg"}),
+    )

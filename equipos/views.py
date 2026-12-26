@@ -55,17 +55,25 @@ class EquipoLista(PerfilRequeridoMixin, ListView):
     def get_queryset(self):
         equipos = Equipo.objects.select_related("familia")
         self.filtro = FiltroEquiposForm(self.request.GET)
-        if self.filtro.is_valid():
-            nombre = self.filtro.cleaned_data["nombre"]
-            familia = self.filtro.cleaned_data["familia"]
-            if nombre:
-                equipos = equipos.filter(
-                    Q(denominacion__icontains=nombre)
-                    | Q(marca__icontains=nombre)
-                    | Q(modelo__icontains=nombre)
-                )
-            if familia:
-                equipos = equipos.filter(familia=familia)
+        # Con un filtro no válido se muestra el listado por defecto
+        datos = self.filtro.cleaned_data if self.filtro.is_valid() else {}
+        nombre = datos.get("nombre")
+        familia = datos.get("familia")
+        estado = datos.get("estado")
+
+        if nombre:
+            equipos = equipos.filter(
+                Q(denominacion__icontains=nombre)
+                | Q(marca__icontains=nombre)
+                | Q(modelo__icontains=nombre)
+            )
+        if familia:
+            equipos = equipos.filter(familia=familia)
+
+        if not estado:
+            equipos = equipos.exclude(estado=Equipo.Estado.BAJA)
+        elif estado != FiltroEquiposForm.TODOS:
+            equipos = equipos.filter(estado=estado)
         return equipos
 
     def get_context_data(self, **kwargs):
