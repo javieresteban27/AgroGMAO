@@ -7,6 +7,8 @@ from django.test import TestCase
 
 from cuentas.models import Usuario
 
+from . import parametros
+from .forms import DatosExplotacionForm
 from .models import ClaseActividad, Parametro
 
 
@@ -63,3 +65,31 @@ class TrazabilidadTests(TestCase):
         )
         with self.assertRaises(ProtectedError):
             usuario.delete()
+
+
+class DatosExplotacionTests(TestCase):
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+
+    def guardar(self, nombre):
+        formulario = DatosExplotacionForm({"nombre": nombre, "moneda": "EUR"})
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        formulario.guardar(self.usuario)
+
+    def test_guarda_el_nombre_y_la_moneda(self):
+        self.guardar("Finca Villangómez")
+        self.assertEqual(parametros.leer(parametros.NOMBRE), "Finca Villangómez")
+        self.assertEqual(parametros.leer(parametros.MONEDA), "EUR")
+
+    def test_volver_a_guardar_actualiza_sin_duplicar(self):
+        self.guardar("Finca Villangómez")
+        self.guardar("Finca Santa María")
+        self.assertEqual(parametros.leer(parametros.NOMBRE), "Finca Santa María")
+        self.assertEqual(Parametro.objects.count(), 2)
+
+    def test_sin_datos_la_moneda_es_el_euro(self):
+        self.assertEqual(parametros.leer(parametros.MONEDA), "EUR")
+
+    def test_exige_el_nombre(self):
+        formulario = DatosExplotacionForm({"nombre": "", "moneda": "EUR"})
+        self.assertIn("nombre", formulario.errors)
