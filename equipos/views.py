@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -8,7 +8,7 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from cuentas.permisos import GERENTE, MECANICO, PERFILES, PerfilRequeridoMixin
 
-from .forms import EquipoForm, ObservacionesForm, TipoEquipoForm
+from .forms import EquipoForm, FiltroEquiposForm, ObservacionesForm, TipoEquipoForm
 from .models import Equipo, TipoEquipo
 
 
@@ -53,7 +53,25 @@ class EquipoLista(PerfilRequeridoMixin, ListView):
     context_object_name = "equipos"
 
     def get_queryset(self):
-        return Equipo.objects.select_related("familia")
+        equipos = Equipo.objects.select_related("familia")
+        self.filtro = FiltroEquiposForm(self.request.GET)
+        if self.filtro.is_valid():
+            nombre = self.filtro.cleaned_data["nombre"]
+            familia = self.filtro.cleaned_data["familia"]
+            if nombre:
+                equipos = equipos.filter(
+                    Q(denominacion__icontains=nombre)
+                    | Q(marca__icontains=nombre)
+                    | Q(modelo__icontains=nombre)
+                )
+            if familia:
+                equipos = equipos.filter(familia=familia)
+        return equipos
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["filtro"] = self.filtro
+        return contexto
 
 
 class EquipoAlta(PerfilRequeridoMixin, CreateView):

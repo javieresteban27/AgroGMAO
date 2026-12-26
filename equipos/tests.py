@@ -495,3 +495,38 @@ class BajaDeEquiposTests(TestCase):
         self.assertEqual(self.client.post(url).status_code, 403)
         self.equipo.refresh_from_db()
         self.assertEqual(self.equipo.estado, Equipo.Estado.BAJA)
+
+
+class FiltrosDeEquiposTests(TestCase):
+    def setUp(self):
+        tractor = TipoEquipo.objects.get(nombre="Tractor")
+        self.remolque = TipoEquipo.objects.get(nombre="Remolque")
+        Equipo.objects.create(denominacion="Tractor de la viña", familia=tractor)
+        Equipo.objects.create(denominacion="Basculante", familia=self.remolque)
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=OPERARIO))
+        self.client.force_login(usuario)
+
+    def listar(self, **filtros):
+        respuesta = self.client.get(reverse("equipos"), filtros)
+        return [equipo.denominacion for equipo in respuesta.context["equipos"]]
+
+    def test_busca_por_parte_de_nombre_sin_distinguir_mayusculas(self):
+        self.assertEqual(self.listar(nombre="VIÑA"), ["Tractor de la viña"])
+
+    def test_filtra_por_familia(self):
+        self.assertEqual(self.listar(familia=self.remolque.pk), ["Basculante"])
+
+    def test_los_filtros_se_combinan(self):
+        self.assertEqual(self.listar(nombre="viña", familia=self.remolque.pk), [])
+
+    def test_busca_tambien_por_marca_y_modelo(self):
+        Equipo.objects.create(
+            denominacion="Tractor grande",
+            familia=TipoEquipo.objects.get(nombre="Tractor"),
+            marca="John Deere",
+            modelo="6400",
+        )
+        for texto in ("john", "6400"):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.listar(nombre=texto), ["Tractor grande"])

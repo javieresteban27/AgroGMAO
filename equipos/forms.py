@@ -77,3 +77,20 @@ class ObservacionesForm(forms.ModelForm):
                 attrs={"rows": 4, "class": "form-control form-control-lg"}
             ),
         }
+
+
+class FiltroEquiposForm(forms.Form):
+    nombre = forms.CharField(
+        label="Buscar por nombre, marca o modelo",
+        required=False,
+        widget=forms.TextInput(
+            attrs={"type": "search", "class": "form-control form-control-lg"}
+        ),
+    )
+    familia = forms.ModelChoiceField(
+        label="Famlia",
+        queryset=TipoEquipo.objects.all(),
+        required=False,
+        empty_label="Todas",
+        widget=forms.Select(attrs={"class": "form-select form-select-lg"}),
+    )
