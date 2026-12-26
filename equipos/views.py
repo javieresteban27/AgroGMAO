@@ -51,9 +51,11 @@ class EquipoLista(PerfilRequeridoMixin, ListView):
     perfiles = PERFILES
     template_name = "equipos/equipo_lista.html"
     context_object_name = "equipos"
+    paginate_by = 10
 
     def get_queryset(self):
         equipos = Equipo.objects.select_related("familia")
+        equipos = equipos.order_by("denominacion", "pk")
         self.filtro = FiltroEquiposForm(self.request.GET)
         # Con un filtro no válido se muestra el listado por defecto
         datos = self.filtro.cleaned_data if self.filtro.is_valid() else {}

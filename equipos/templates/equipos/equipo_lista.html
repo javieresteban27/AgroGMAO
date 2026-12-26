@@ -52,4 +52,19 @@
             </tbody>
         </table>
     </div>
+    {% if is_paginated %}
+        <nav class="d-flex justify-content-between align-items-center gap-2" aria-label="{% translate 'Páginas' %}">
+            <div>
+                {% if page_obj.has_previous %}
+                    <a href="{% querystring page=page_obj.previous_page_number %}" class="btn btn-outline-primary">{% translate "Anterior" %}</a>
+                {% endif %}
+            </div>
+            <span>{% translate "Página" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            <div>
+                {% if page_obj.has_next %}
+                    <a href="{% querystring page=page_obj.next_page_number %}" class="btn btn-outline-primary">{% translate "Siguiente" %}</a>
+                {% endif %}
+            </div>
+        </nav>
+    {% endif %}
 {% endblock %}

@@ -554,3 +554,15 @@ class FiltrosDeEquiposTests(TestCase):
         for estado, esperados in casos:
             with self.subTest(estado=estado):
                 self.assertEqual(self.listar(estado=estado), esperados)
+
+    def test_pagina_de_diez_en_diez_conservando_los_filtros(self):
+        for numero in range(12):
+            Equipo.objects.create(
+                denominacion=f"Remolque {numero:02}", familia=self.remolque
+            )
+        primera = self.client.get(reverse("equipos"), {"nombre": "Remolque"})
+        self.assertEqual(len(primera.context["equipos"]), 10)
+        self.assertContains(primera, 'href="?nombre=Remolque&amp;page=2"')
+        self.assertEqual(
+            self.listar(nombre="Remolque", page=2), ["Remolque 10", "Remolque 11"]
+        )
