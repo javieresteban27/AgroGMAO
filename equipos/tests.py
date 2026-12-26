@@ -566,3 +566,10 @@ class FiltrosDeEquiposTests(TestCase):
         self.assertEqual(
             self.listar(nombre="Remolque", page=2), ["Remolque 10", "Remolque 11"]
         )
+
+    def test_hay_tarjetas_para_el_movil_y_tabla_para_el_ordenador(self):
+        respuesta = self.client.get(reverse("equipos"))
+        self.assertContains(respuesta, 'class="d-md-none"')
+        self.assertContains(respuesta, 'class="table-responsive d-none d-md-block"')
+        enlace = reverse("equipo_ficha", args=[self.remolque.equipos.get().pk])
+        self.assertContains(respuesta, f'href="{enlace}"', count=2)
