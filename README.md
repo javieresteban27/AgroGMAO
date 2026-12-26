@@ -30,10 +30,10 @@ En desarrollo el hito H1 (base).
 - Alta, ficha y edición de equipos por el gerente, con observaciones editables por el mecánico.
 - Estado de cada equipo (activo, en reparación o de baja), visible con color y con texto.
 - Baja lógica y reactivación de equipos por el gerente.
+- Listado de equipos con búsqueda, filtros por familia y estado, paginación y tarjetas en el móvil.
 
 **Previsto**
 
-- Inventario de equipos (cosechadoras, aperos y otra maquinaria).
 - Registro de incidencias.
 - Órdenes de trabajo de mantenimiento correctivo y preventivo, con tiempo y materiales empleados.
 - Planificación de revisiones mediante hojas de ruta asociadas a cada equipo, con descripción y periodicidad.
