@@ -126,3 +126,36 @@ class PantallaDatosExplotacionTests(TestCase):
                 )
                 self.assertEqual(respuesta.status_code, 403)
             self.assertFalse(Parametro.objects.exists())
+
+
+class CabeceraTests(TestCase):
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(
+            username=f"u-{perfil}", password="Clave-123"
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def assert_cabecera(self, nombre):
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(
+            respuesta,
+            f'<a class="navbar-brand text-truncate" href="/">{nombre}</a>',
+            html=True,
+        )
+
+    def test_sin_datos_muestra_el_nombre_de_la_aplicacion(self):
+        self.entrar_como(GERENTE)
+        self.assert_cabecera("AgroGMAO")
+
+    def test_muestra_el_nombre_de_la_explotacion(self):
+        Parametro.objects.create(clave=parametros.NOMBRE, valor="Finca Villangómez")
+        self.entrar_como(OPERARIO)
+        self.assert_cabecera("Finca Villangómez")
+
+    def test_el_enlace_del_menu_es_solo_para_el_gerente(self):
+        url = reverse("datos_explotacion")
+        self.entrar_como(MECANICO)
+        self.assertNotContains(self.client.get(reverse("inicio")), url)
+        self.entrar_como(GERENTE)
+        self.assertContains(self.client.get(reverse("inicio")), url)
