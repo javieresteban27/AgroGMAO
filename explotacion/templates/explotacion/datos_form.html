@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% translate "Datos de la explotación" %} · AgroGMAO {% endblock %}
+
+{% block contenido %}
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="h3 mb-3">{% translate "Datos de la explotación" %}</h1>
+            <form method="post">
+                {% csrf_token %}
+                {% for campo in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        {{ campo }}
+                        {% for error in campo.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-lg">{% translate "Guardar" %}</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

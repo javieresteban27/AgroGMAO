@@ -10,7 +10,7 @@
 <body class="d-flex flex-column min-vh-100">
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-      <a class="navbar-brand" href="{% url 'inicio' %}">AgroGMAO</a>
+      <a class="navbar-brand text-truncate" href="{% url 'inicio' %}">{{ nombre_explotacion|default:"AgroGMAO" }}</a>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}" class="d-flex">
             {% csrf_token %}
@@ -38,6 +38,9 @@
             </li>
             <li class="nav-item">
               <a class="nav-link" href="{% url 'familias' %}">{% translate "Familias" %}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'datos_explotacion' %}">{% translate "Explotación" %}</a>
             </li>
           {% endif %}
           {% if user.is_authenticated %}
