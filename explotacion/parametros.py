@@ -11,6 +11,8 @@ MONEDAS = [
     ("GBP", "Libra esterlina (£)"),
 ]
 
+SIMBOLOS = {"EUR": "€", "USD": "$", "GBP": "£"}
+
 POR_DEFECTO = {NOMBRE: "", MONEDA: "EUR"}
 
 
@@ -25,3 +27,7 @@ def guardar(clave, valor, usuario):
     )
     parametro.valor = valor
     parametro.save()
+
+
+def simbolo_moneda():
+    return SIMBOLOS.get(leer(MONEDA), "€")

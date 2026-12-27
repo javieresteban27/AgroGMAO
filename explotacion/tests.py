@@ -163,3 +163,38 @@ class CabeceraTests(TestCase):
         self.assertNotContains(self.client.get(reverse("inicio")), url)
         self.entrar_como(GERENTE)
         self.assertContains(self.client.get(reverse("inicio")), url)
+
+
+class ListaDeClasesTests(TestCase):
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(
+            username=f"u-{perfil}", password="Clave-123"
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_el_gerente_ve_las_tarifas_en_euros(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.client.get(reverse("clases"))
+        self.assertContains(respuesta, "Nocturnas")
+        self.assertContains(respuesta, "30,00 €")
+
+    def test_usa_la_moneda_de_la_explotacion(self):
+        Parametro.objects.create(clave=parametros.MONEDA, valor="GBP")
+        self.entrar_como(GERENTE)
+        self.assertContains(self.client.get(reverse("clases")), "30,00 £")
+
+    def test_las_desactivadas_salen_al_final(self):
+        ClaseActividad.objects.filter(nombre="Extras").update(activa=False)
+        self.entrar_como(GERENTE)
+        clases = self.client.get(reverse("clases")).context["clases"]
+        self.assertEqual(
+            [clase.nombre for clase in clases], ["Nocturnas", "Taller", "Extras"]
+        )
+
+    def test_los_demas_perfiles_no_ven_las_tarifas(self):
+        for perfil in (MECANICO, OPERARIO):
+            with self.subTest(perfil=perfil):
+                self.entrar_como(perfil)
+                respuesta = self.client.get(reverse("clases"))
+                self.assertEqual(respuesta.status_code, 403)
