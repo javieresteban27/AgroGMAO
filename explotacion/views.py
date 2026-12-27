@@ -1,11 +1,11 @@
 from django.contrib import messages
 from django.urls import reverse_lazy
-from django.views.generic import FormView, ListView
+from django.views.generic import CreateView, FormView, ListView
 
 from cuentas.permisos import GERENTE, PerfilRequeridoMixin
 
 from . import parametros
-from .forms import DatosExplotacionForm
+from .forms import ClaseActividadForm, DatosExplotacionForm
 from .models import ClaseActividad
 
 
@@ -39,3 +39,15 @@ class ClaseLista(PerfilRequeridoMixin, ListView):
         contexto = super().get_context_data(**kwargs)
         contexto["simbolo"] = parametros.simbolo_moneda()
         return contexto
+
+
+class ClaseAlta(PerfilRequeridoMixin, CreateView):
+    perfiles = (GERENTE,)
+    form_class = ClaseActividadForm
+    template_name = "explotacion/clase_form.html"
+    success_url = reverse_lazy("clases")
+
+    def form_valid(self, form):
+        form.instance.creado_por = self.request.user
+        messages.success(self.request, "Clase de actividad creada.")
+        return super().form_valid(form)

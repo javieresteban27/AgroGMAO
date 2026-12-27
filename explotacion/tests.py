@@ -198,3 +198,41 @@ class ListaDeClasesTests(TestCase):
                 self.entrar_como(perfil)
                 respuesta = self.client.get(reverse("clases"))
                 self.assertEqual(respuesta.status_code, 403)
+
+
+class AltaDeClasesTests(TestCase):
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+        return usuario
+
+    def crear(self, nombre, tarifa):
+        datos = {"nombre": nombre, "tarifa": tarifa, "activa": "on"}
+        return self.client.post(reverse("clase_alta"), datos)
+
+    def test_el_gerente_crea_una_clase(self):
+        gerente = self.entrar_como(GERENTE)
+        self.assertRedirects(self.crear("Campo", "22.50"), reverse("clases"))
+        clase = ClaseActividad.objects.get(nombre="Campo")
+        self.assertEqual(clase.tarifa, Decimal("22.50"))
+        self.assertEqual(clase.creado_por, gerente)
+
+    def test_no_se_repite_el_nombre_aunque_cambien_las_mayusculas(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.crear("TALLER", "22.00")
+        self.assertContains(respuesta, "Ya existe una clase con ese nombre.")
+        self.assertEqual(
+            ClaseActividad.objects.filter(nombre__iexact="taller").count(), 1
+        )
+
+    def test_rechaza_una_tarifa_negativa(self):
+        self.entrar_como(GERENTE)
+        respuesta = self.crear("Campo", "-1")
+        self.assertIn("tarifa", respuesta.context["form"].errors)
+        self.assertFalse(ClaseActividad.objects.filter(nombre="Campo").exists())
+
+    def test_quien_no_es_gerente_no_puede_crear(self):
+        self.entrar_como(MECANICO)
+        self.assertEqual(self.crear("Campo", "22.00").status_code, 403)
+        self.assertFalse(ClaseActividad.objects.filter(nombre="Campo").exists())
