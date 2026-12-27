@@ -27,17 +27,21 @@ class ParametroTests(TestCase):
 
 
 class ClaseActividadTests(TestCase):
+    def test_hay_clases_precargadas(self):
+        nombres = set(ClaseActividad.objects.values_list("nombre", flat=True))
+        self.assertLessEqual({"Taller", "Extras", "Nocturnas"}, nombres)
+
     def test_nace_activa(self):
-        clase = ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("22.00"))
+        clase = ClaseActividad.objects.create(nombre="Campo", tarifa=Decimal("22.00"))
         self.assertTrue(clase.activa)
 
     def test_nombre_unico(self):
-        ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("22.00"))
+        # "Taller" ya viene precargada por la migración 0002
         with self.assertRaises(IntegrityError):
             ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("25.00"))
 
     def test_tarifa_no_puede_ser_negativa(self):
-        clase = ClaseActividad(nombre="Taller", tarifa=Decimal("-1.00"))
+        clase = ClaseActividad(nombre="Campo", tarifa=Decimal("-1.00"))
         with self.assertRaises(ValidationError):
             clase.full_clean()
 
@@ -48,7 +52,7 @@ class ClaseActividadTests(TestCase):
 
 class TrazabilidadTests(TestCase):
     def test_registra_fecha_de_creacion_y_de_modificacion(self):
-        clase = ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("22.00"))
+        clase = ClaseActividad.objects.create(nombre="Campo", tarifa=Decimal("22.00"))
         creado = clase.creado_en
         self.assertIsNotNone(creado)
         clase.tarifa = Decimal("25.00")
@@ -58,13 +62,13 @@ class TrazabilidadTests(TestCase):
         self.assertGreaterEqual(clase.modificado_en, creado)
 
     def test_creado_por_es_opcional(self):
-        clase = ClaseActividad.objects.create(nombre="Taller", tarifa=Decimal("22.00"))
+        clase = ClaseActividad.objects.create(nombre="Campo", tarifa=Decimal("22.00"))
         self.assertIsNone(clase.creado_por)
 
     def test_no_se_puede_borrar_un_usuario_con_registros(self):
         usuario = Usuario.objects.create_user(username="ana", password="clave-123")
         ClaseActividad.objects.create(
-            nombre="Taller", tarifa=Decimal("22.00"), creado_por=usuario
+            nombre="Campo", tarifa=Decimal("22.00"), creado_por=usuario
         )
         with self.assertRaises(ProtectedError):
             usuario.delete()
