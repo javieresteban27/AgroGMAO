@@ -31,6 +31,7 @@ En desarrollo el hito H1 (base).
 - Estado de cada equipo (activo, en reparación o de baja), visible con color y con texto.
 - Baja lógica y reactivación de equipos por el gerente.
 - Listado de equipos con búsqueda, filtros por familia y estado, paginación y tarjetas en el móvil.
+- Datos de la explotación (nombre y moneda) editables por el gerente, con el nombre en la cabecera.
 
 **Previsto**
 
@@ -103,7 +104,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 | `config/` | Configuración de Django |
 | `core/` | Página de inicio y elementos comunes |
 | `cuentas/` | Usuarios, acceso y permisos |
-| `explotacion/` | Parámetros y clases de actividad |
+| `explotacion/` | Datos de la explotación, parámetros y clases de actividad |
 | `equipos/` | Familias de equipos y equipos |
 | `templates/` | Plantillas comunes |
 | `docs/` | Documentación y cierres de sprint |
@@ -118,6 +119,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Familias de equipos](docs/familias-de-equipos.md)
 - [Equipos](docs/equipos.md)
 - [Calidad y análisis de código](docs/calidad.md)
+- [Datos de la explotación](docs/datos-explotacion.md)
 
 ## Calidad del código 
 
