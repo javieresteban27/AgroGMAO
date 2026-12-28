@@ -15,6 +15,7 @@
                     <th>{% translate "Nombre" %}</th>
                     <th>{% translate "Tarifa por hora" %}</th>
                     <th>{% translate "Estado" %}</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -29,10 +30,13 @@
                                 <span class="badge text-bg-secondary">{% translate "Desactivada" %}</span>
                             {% endif %}
                         </td>
+                        <td class="text-end">
+                            <a href="{% url 'clase_edicion' clase.pk %}" class="btn btn-outline-primary">{% translate "Editar" %}</a>
+                        </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="3">{% translate "Todavía no hay clases." %}</td>
+                        <td colspan="4">{% translate "Todavía no hay clases." %}</td>
                     </tr>
                 {% endfor %}
             </tbody>

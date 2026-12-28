@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, FormView, ListView
+from django.views.generic import CreateView, FormView, ListView, UpdateView
 
 from cuentas.permisos import GERENTE, PerfilRequeridoMixin
 
@@ -50,4 +50,16 @@ class ClaseAlta(PerfilRequeridoMixin, CreateView):
     def form_valid(self, form):
         form.instance.creado_por = self.request.user
         messages.success(self.request, "Clase de actividad creada.")
+        return super().form_valid(form)
+
+
+class ClaseEdicion(PerfilRequeridoMixin, UpdateView):
+    perfiles = (GERENTE,)
+    model = ClaseActividad
+    form_class = ClaseActividadForm
+    template_name = "explotacion/clase_form.html"
+    success_url = reverse_lazy("clases")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Cambios guardados.")
         return super().form_valid(form)

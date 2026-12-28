@@ -236,3 +236,38 @@ class AltaDeClasesTests(TestCase):
         self.entrar_como(MECANICO)
         self.assertEqual(self.crear("Campo", "22.00").status_code, 403)
         self.assertFalse(ClaseActividad.objects.filter(nombre="Campo").exists())
+
+
+class EdicionDeClasesTests(TestCase):
+    def setUp(self):
+        self.clase = ClaseActividad.objects.get(nombre="Taller")
+        self.url = reverse("clase_edicion", args=[self.clase.pk])
+
+    def entrar_como(self, perfil):
+        usuario = Usuario.objects.create_user(username="ana", password="Clave-123")
+        usuario.groups.add(Group.objects.get(name=perfil))
+        self.client.force_login(usuario)
+
+    def test_el_gerente_cambia_nombre_y_tarifa(self):
+        self.entrar_como(GERENTE)
+        datos = {"nombre": "Taller propio", "tarifa": "21.50", "activa": "on"}
+        self.assertRedirects(self.client.post(self.url, datos), reverse("clases"))
+        self.clase.refresh_from_db()
+        self.assertEqual(self.clase.nombre, "Taller propio")
+        self.assertEqual(self.clase.tarifa, Decimal("21.50"))
+
+    def test_desactivar_conserva_la_clase(self):
+        self.entrar_como(GERENTE)
+        # Una casilla sin marcar no se envía
+        self.client.post(self.url, {"nombre": "Taller", "tarifa": "20.00"})
+        self.clase.refresh_from_db()
+        self.assertFalse(self.clase.activa)
+
+    def test_no_se_puede_borrar(self):
+        self.entrar_como(GERENTE)
+        self.assertEqual(self.client.delete(self.url).status_code, 405)
+        self.assertTrue(ClaseActividad.objects.filter(pk=self.clase.pk).exists())
+
+    def test_quien_no_es_gerente_no_puede_editar(self):
+        self.entrar_como(MECANICO)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
