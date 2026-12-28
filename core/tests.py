@@ -7,6 +7,8 @@ from django.urls import reverse
 
 from cuentas.models import Usuario
 from cuentas.permisos import GERENTE, MECANICO, OPERARIO
+from equipos.models import Equipo
+from explotacion import parametros
 
 
 class InicioTests(TestCase):
@@ -78,3 +80,14 @@ class DatosEjemploTests(TestCase):
     def test_desactivados_no_crean_nada(self):
         self.cargar()
         self.assertFalse(Usuario.objects.exists())
+
+    def test_crea_equipos_en_los_tres_estados(self):
+        self.cargar()
+        self.assertEqual(Equipo.objects.count(), 6)
+        estados = set(Equipo.objects.values_list("estado", flat=True))
+        self.assertEqual(estados, set(Equipo.Estado.values))
+
+    def test_pone_un_nombre_de_explotacion_ficticio(self):
+        self.cargar()
+        nombre = parametros.leer(parametros.NOMBRE)
+        self.assertEqual(nombre, "Explotación de ejemplo")
