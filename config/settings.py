@@ -193,3 +193,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 # el plazo. La duración se ajusta con DJANGO_SESSION_MINUTOS (por defecto, 2 horas).
 SESSION_COOKIE_AGE = int(env("DJANGO_SESSION_MINUTOS", "120")) * 60
 SESSION_SAVE_EVERY_REQUEST = True
+
+# Datos de ejemplo (CF-06): solo se cargan si se activan expresamente
+DATOS_EJEMPLO = env("DJANGO_DATOS_EJEMPLO", "false").lower() == "true"
+DATOS_EJEMPLO_CLAVE = env("DJANGO_CLAVE_EJEMPLO", "")
