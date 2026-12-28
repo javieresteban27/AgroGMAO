@@ -32,6 +32,7 @@ En desarrollo el hito H1 (base).
 - Baja lógica y reactivación de equipos por el gerente.
 - Listado de equipos con búsqueda, filtros por familia y estado, paginación y tarjetas en el móvil.
 - Datos de la explotación (nombre y moneda) editables por el gerente, con el nombre en la cabecera.
+- Clases de actividad y tarifas por hora (CF-02).
 
 **Previsto**
 
@@ -120,6 +121,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Equipos](docs/equipos.md)
 - [Calidad y análisis de código](docs/calidad.md)
 - [Datos de la explotación](docs/datos-explotacion.md)
+- [Clases de actividad y tarifas](docs/clases-de-actividad.md)
 
 ## Calidad del código 
 

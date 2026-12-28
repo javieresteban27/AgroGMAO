@@ -20,4 +20,4 @@ El context processor `explotacion.context_processors.explotacion` pasa el nombre
 ## Pendiente
 
 - Logotipo (opcional en el catálogo).
-- La moneda se guarda, pero todavía no se usa al mostrar importes.
+- La moneda se usa al mostrar las [tarifas por hora](clases-de-actividad.md).
