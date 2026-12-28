@@ -42,6 +42,9 @@
             <li class="nav-item">
               <a class="nav-link" href="{% url 'datos_explotacion' %}">{% translate "Explotación" %}</a>
             </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'clases' %}">{% translate "Tarifas" %}</a>
+            </li>
           {% endif %}
           {% if user.is_authenticated %}
             <li class="nav-item">

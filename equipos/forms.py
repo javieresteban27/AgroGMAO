@@ -88,7 +88,7 @@ class FiltroEquiposForm(forms.Form):
         ),
     )
     familia = forms.ModelChoiceField(
-        label="Famlia",
+        label="Familia",
         queryset=TipoEquipo.objects.all(),
         required=False,
         empty_label="Todas",

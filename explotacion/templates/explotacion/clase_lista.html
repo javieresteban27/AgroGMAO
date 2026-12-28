@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block titulo %}{% translate "Clases de actividad" %} · AgroGMAO{% endblock %}
+
+{% block contenido %}
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">{% translate "Clases de actividad" %}</h1>
+        <a href="{% url 'clase_alta' %}" class="btn btn-primary btn-lg">{% translate "Nueva clase" %}</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>{% translate "Nombre" %}</th>
+                    <th>{% translate "Tarifa por hora" %}</th>
+                    <th>{% translate "Estado" %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for clase in clases %}
+                    <tr>
+                        <td>{{ clase.nombre }}</td>
+                        <td>{{ clase.tarifa }} {{ simbolo }}</td>
+                        <td>
+                            {% if clase.activa %}
+                                <span class="badge text-bg-success">{% translate "Activa" %}</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">{% translate "Desactivada" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'clase_edicion' clase.pk %}" class="btn btn-outline-primary">{% translate "Editar" %}</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">{% translate "Todavía no hay clases." %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
