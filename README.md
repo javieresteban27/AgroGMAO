@@ -65,13 +65,13 @@ cd AgroGMAO
 docker compose up --build
 ```
 
-Con la aplicación en marcha, en otra terminal, crea el primer usuario:
+Abre <http://localhost:8000> y entra con `gerente1` y la contraseña `agrogmao-demo`. Son datos ficticios (ver [Datos de ejemplo](docs/datos-ejemplo.md)).
+
+Para una instalación vacía, pon `DJANGO_DATOS_EJEMPLO=false` en `.env` antes del primer arranque y crea el primer usuario:
 
 ```bash
 docker compose run --rm web python manage.py createsuperuser
 ```
-
-Abre <http://localhost:8000>, entra con ese usuario y da de alta el primer gerente en **Usuarios**.
 
 Para parar la aplicación: `docker compose down`. Los datos se conservan.
 
@@ -88,6 +88,8 @@ Sin archivo `.env` se usan valores de desarrollo. Para cambiarlos, copia `.env.e
 | `DJANGO_ALLOWED_HOSTS` | Dominios permitidos, separados por comas |
 | `DJANGO_COOKIES_SEGURAS` | `true` cuando se sirva por HTTPS |
 | `DJANGO_SESSION_MINUTOS` | Minutos de inactividad hasta cerrar la sesión (120) |
+| `DJANGO_DATOS_EJEMPLO` | `true` carga datos ficticios si no hay usuarios |
+| `DJANGO_CLAVE_EJEMPLO` | Contraseña de los usuarios de ejemplo |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base de datos |
 
 ## Pruebas
@@ -122,6 +124,7 @@ La cobertura se calcula en la integración continua, con un mínimo del 80%.
 - [Calidad y análisis de código](docs/calidad.md)
 - [Datos de la explotación](docs/datos-explotacion.md)
 - [Clases de actividad y tarifas](docs/clases-de-actividad.md)
+- [Datos de ejemplo](docs/datos-ejemplo.md)
 
 ## Calidad del código 
 

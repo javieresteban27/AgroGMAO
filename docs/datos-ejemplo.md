@@ -15,6 +15,22 @@ Borrador de datos para pruebas y demostraciones. Las marcas y modelos son los t�
 | Arado de vertedera | Apero de labranza | Naud | tres rejas | 1992 | sin horómetro | baja |
 | Empacadora | Empacadora | John Deere | 342 | 2005 | 1.900 | activo |
 
+## Carga automática
+
+El comando `cargar_datos_ejemplo` se ejecuta al arrancar con `docker compose up`. Solo carga datos si todavía no hay ningún usuario.
+
+Carga tres usuarios, seis equipos y el nombre de la explotación:
+
+| Usuario | Perfil |
+| --- | --- |
+| `gerente1` | Gerente |
+| `mecanico_a` | Mecánico |
+| `operario1` | Operario |
+
+La contraseña es la de `DJANGO_CLAVE_EJEMPLO` (por defecto, `agrogmao-demo`). Para no cargar nada, usa `DJANGO_DATOS_EJEMPLO=false`.
+
+Los repuestos y los síntomas de este documento se cargarán cuando existan sus modelos.
+
 ## Dudas para contrastar con la familia
 
 - ¿Qué familias de equipo tienen de verdad y cómo las llaman?
