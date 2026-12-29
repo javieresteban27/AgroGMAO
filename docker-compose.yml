@@ -23,6 +23,8 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_COOKIES_SEGURAS: ${DJANGO_COOKIES_SEGURAS:-false}
       DJANGO_SESSION_MINUTOS: ${DJANGO_SESSION_MINUTOS:-120}
+      DJANGO_DATOS_EJEMPLO: ${DJANGO_DATOS_EJEMPLO:-true}
+      DJANGO_CLAVE_EJEMPLO: ${DJANGO_CLAVE_EJEMPLO:-agrogmao-demo}
       POSTGRES_DB: ${POSTGRES_DB:-agrogmao}
       POSTGRES_USER: ${POSTGRES_USER:-agrogmao}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agrogmao-desarrollo}
@@ -35,7 +37,7 @@ services:
       - "8000:8000"
     volumes:
       - .:/app
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate && python manage.py cargar_datos_ejemplo && python manage.py runserver 0.0.0.0:8000"
 
 volumes:
   postgres_data:
