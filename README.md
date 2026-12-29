@@ -16,7 +16,7 @@ Este proyecto es un Trabajo de Fin de Grado (TFG) del Grado en Ingeniería Infor
 
 ## Estado del proyecto
 
-En desarrollo el hito H1 (base).
+Hito H1 (base) completado.
 
 **Disponible**
 
@@ -41,9 +41,7 @@ En desarrollo el hito H1 (base).
 - Planificación de revisiones mediante hojas de ruta asociadas a cada equipo, con descripción y periodicidad.
 - Avisos de revisiones pendientes.
 - Históricos, listados de costes e incidencias por equipo.
-- Perfiles de usuario con distintos permisos.
 - Informes.
-- Uso cómodo desde el móvil y ordenador, pensado también para personas con poca experiencia digital.
 
 ## Tecnologías
 
