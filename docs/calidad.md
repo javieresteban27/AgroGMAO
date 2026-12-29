@@ -52,3 +52,7 @@ Para añadir, quitar o cambiar la versión de una dependencia, edita el `.in` y 
 ```powershell
 docker run --rm -v "${PWD}:/app" -w /app python:3.13-slim sh -c "pip install -q pip-tools==7.7.0 && pip-compile -q --generate-hashes --strip-extras -o requirements.txt requirements.in && pip-compile -q --generate-hashes --strip-extras -o requirements-dev.txt requirements-dev.in"
 ```
+
+Para actualizar solo una dependencia transtiva, añade `--upgrade-package <nombre>` a los dos `pip-compile`.
+
+Se genera dentro de un contenedor Linux porque en Windows el resultado incluye paquetes distintos. Después reconstruye la imagen (`docker compose build web`) y ejecuta las pruebas.
