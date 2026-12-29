@@ -23,7 +23,7 @@ Plan asignado: Base plan. Condiciones revisadas el 12 de diciembre de 2026.
 
 ## Cómo ejecutarlo en local
 
-    docker compose run --rm web sh -c "pip install -q -r requirements-dev.txt && ruff check . && ruff format --check ."
+    docker compose run --rm web sh -c "pip install -q --require-hashes --only-binary :all: -r requirements-dev.txt && ruff check . && ruff format --check ."
 
 El análisis de Sonar solo se ejecuta en GitHub Actions y necesita el secreto `SONAR_TOKEN`.
 
@@ -41,4 +41,14 @@ Referencia inicial (12 de diciembre de 2026): análisis del pull request #58 (ra
 
 ![Informe inicial de Sonar](img/sonar-informe-inicial.png)
 
-El análisis de `main` marcó siete incidencias de seguridad que ya existían antes de este análisis. Tres se corrigieron (método HTTP de la pantalla de inicio e instalación solo de paquetes binarios en Docker y en la integración continua) y cuatro se aceptaron en Sonar con su justificación: `COPY . .` (el `.dockerignore` excluye `.env`), el bloqueo de dependencias con hashes (tarjeta #61, en el backlog) y la ejecución como `root` (se endurecerá en DE-07). También se corrigió una incidencia de accesibilidad del formulario de acceso (`autofocus`).
+El análisis de `main` marcó siete incidencias de seguridad que ya existían antes de este análisis. Tres se corrigieron (método HTTP de la pantalla de inicio e instalación solo de paquetes binarios en Docker y en la integración continua) y cuatro se aceptaron en Sonar con su justificación: `COPY . .` (el `.dockerignore` excluye `.env`), el bloqueo de dependencias con hashes (resuelto después en la tarjeta #61) y la ejecución como `root` (se endurecerá en DE-07). También se corrigió una incidencia de accesibilidad del formulario de acceso (`autofocus`).
+
+## Dependencias
+
+Las dependencias directas se declaran en `requirements.in` y `requirements-dev.in`. Los archivos `requirements.txt` y `requirements-dev.txt` se generan con pip-tools, incluyen las transitivas con sus hashes y **no se editan a mano**.
+
+Para añadir, quitar o cambiar la versión de una dependencia, edita el `.in` y regenera los dos archivos:
+
+```powershell
+docker run --rm -v "${PWD}:/app" -w /app python:3.13-slim sh -c "pip install -q pip-tools==7.7.0 && pip-compile -q --generate-hashes --strip-extras -o requirements.txt requirements.in && pip-compile -q --generate-hashes --strip-extras -o requirements-dev.txt requirements-dev.in"
+```
